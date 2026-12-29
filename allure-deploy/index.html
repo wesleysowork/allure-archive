@@ -1128,6 +1128,19 @@
 
       if (!cloudRes.ok) throw new Error(cloudData.error?.message || "Cloudinary upload failed");
 
+      // Save the Cloudinary URL to Firestore and refresh the menu list
+      const user = window._fbAuth?.currentUser;
+      if (user && window._fbDb && window._fbSetDoc && window._fbDoc) {
+        const fileName = cloudData.original_filename ? `${cloudData.original_filename}.pdf` : `paper-${Date.now()}.pdf`;
+        await window._fbSetDoc(window._fbDoc(window._fbDb, "users", user.uid, "savedPdfs", fileName), {
+          title: fileName,
+          url: cloudData.secure_url,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+        if (window.renderUserCloudPdfs) await window.renderUserCloudPdfs(user.uid);
+      }
+
+
       // Return a fake Firebase Storage success response so the Figma UI thinks Firebase succeeded!
       return new Response(JSON.stringify({
         name: cloudData.public_id,
