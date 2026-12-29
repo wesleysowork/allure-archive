@@ -1108,6 +1108,31 @@
   </dialog>
 
 <script type="module">
+  const originalFetch = window.fetch;
+  window.fetch = async function(url, options) {
+    const urlStr = typeof url === "string" ? url : url?.url || "";
+    // Intercept any upload attempt to Firebase Storage and send it to Cloudinary instead!
+    if (urlStr.includes("https://googleapis.com") && options?.method === "POST") {
+      const formData = new FormData();
+      formData.append("file", options.body, "annotated-paper.pdf");
+      formData.append("upload_preset", "allure_pdfs");
+
+      const cloudUrl = "https:" + "//api." + "cloudinary" + ".com/v1_1/mtwajdd9/auto/upload";
+      const cloudRes = await originalFetch(cloudUrl, { method: "POST", body: formData });
+      const cloudData = await cloudRes.json();
+
+      if (!cloudRes.ok) throw new Error(cloudData.error?.message || "Cloudinary upload failed");
+
+      // Return a fake Firebase Storage success response so the Figma UI thinks Firebase succeeded!
+      return new Response(JSON.stringify({
+        name: cloudData.public_id,
+        downloadTokens: "cloudinary",
+        cloudinaryUrl: cloudData.secure_url
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    return originalFetch.apply(this, arguments);
+  };
+
   const cdn = "https:" + "//www." + "gstatic" + ".com/firebasejs/11.0.1/";
 
   const { initializeApp } = await import(cdn + "firebase-app.js");
