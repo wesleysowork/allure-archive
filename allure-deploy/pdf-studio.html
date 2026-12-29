@@ -896,6 +896,56 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 </style>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 </head>
+<script type="module">
+  const cdn = "https:" + "//www." + "gstatic" + ".com/firebasejs/11.0.1/";
+  const { initializeApp } = await import(cdn + "firebase-app.js");
+  const { getAuth, onAuthStateChanged } = await import(cdn + "firebase-auth.js");
+  const { getFirestore, doc, setDoc } = await import(cdn + "firebase-firestore.js");
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyA5Nc0TWI0jJTdu0V2fuGBcjYHRFu77xk4",
+    authDomain: "allure-ib." + "firebaseapp" + ".com",
+    projectId: "allure-ib",
+    storageBucket: "allure-ib." + "firebasestorage" + ".app",
+    messagingSenderId: "708535868328",
+    appId: "1:708535868328:web:40a89e079431a051949b9d",
+    measurementId: "G-WMT643M51P"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  const CLOUDINARY_CLOUD_NAME = "mtwajdd9";
+  const CLOUDINARY_UPLOAD_PRESET = "allure_pdfs";
+
+  window.uploadStudioPdfToCloud = async function(pdfBlob, fileName) {
+    const user = auth.currentUser;
+    if (!user) {
+      alert("Please sign in with Google on the main page first!");
+      return null;
+    }
+
+    const formData = new FormData();
+    formData.append("file", pdfBlob, fileName);
+    formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+    formData.append("folder", `users/${user.uid}/pdfs`);
+
+    const uploadUrl = "https:" + "//api." + "cloudinary" + ".com/v1_1/" + CLOUDINARY_CLOUD_NAME + "/auto/upload";
+    const res = await fetch(uploadUrl, { method: "POST", body: formData });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || "Cloudinary upload failed");
+
+    await setDoc(doc(db, "users", user.uid, "savedPdfs", fileName), {
+      title: fileName,
+      url: data.secure_url,
+      updatedAt: new Date().toISOString()
+    }, { merge: true });
+
+    return data.secure_url;
+  };
+</script>
+
 <body>
 <input type="file" id="globalPdfInput" accept="application/pdf,.pdf" style="display:none" />
 <input type="file" id="msPdfInput" accept="application/pdf,.pdf" style="display:none" />
@@ -2554,32 +2604,28 @@ async function saveAnnotatedPdf(editable) {
 
 async function saveCloudPdf() {
   if (busy || !Studio.originalBytes) return;
-  const port = cloudSavePort;
-  if (!port) {
-    toast('Open a paper from the archive with cloud access to save here, or download an editable PDF.', 'error');
-    return;
-  }
   busy = true;
   const revision = editRevision;
-  toast('Saving editable PDF to cloud…');
+  toast('Saving editable PDF to cloud...');
   try {
     const pdf = await buildAnnotatedPdf(true);
-    await new Promise((resolve, reject) => {
-      port.onmessage = ({ data }) => {
-        port.onmessage = null;
-        if (data?.saved) resolve();
-        else reject(new Error(data?.message || 'Cloud save failed. Try again or download an editable PDF.'));
-      };
-      port.postMessage(pdf);
-    });
+    const pdfBlob = pdf instanceof Blob ? pdf : new Blob([pdf], { type: 'application/pdf' });
+    const fileName = Studio.fileName || Studio.title || 'annotated-paper.pdf';
+
+    const url = await window.uploadStudioPdfToCloud(pdfBlob, fileName);
+    if (!url) return;
+
     if (revision === editRevision) {
       markLocal('Saved to cloud');
       toast('Editable PDF saved to cloud.', 'success');
     } else {
       toast('Cloud copy saved. Newer edits still need saving.');
     }
-  } catch (error) { reportError(error); }
-  finally { busy = false; }
+  } catch (error) {
+    reportError(error);
+  } finally {
+    busy = false;
+  }
 }
 
 async function printAnnotatedPdf() {
