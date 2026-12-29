@@ -1102,12 +1102,7 @@
     <section class="archive-menu-account" id="auth-controls" aria-label="Account">
       <p id="user-status" role="status">Not signed in</p>
       <button id="login-btn" type="button">Sign in with Google</button>
-      <button id="upload-pdf-btn" type="button" hidden>Save PDF to Cloud</button>
-      <select id="cloud-pdfs-list" aria-label="My Cloud PDFs" hidden>
-        <option value="">My Cloud PDFs...</option>
-      </select>
       <button id="logout-btn" type="button" hidden>Sign out</button>
-      <input type="file" id="hidden-pdf-input" accept="application/pdf" hidden />
     </section>
   </dialog>
 
@@ -1116,7 +1111,7 @@
 
   const { initializeApp } = await import(cdn + "firebase-app.js");
   const { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } = await import(cdn + "firebase-auth.js");
-  const { getStorage, ref, uploadBytes, getDownloadURL, listAll } = await import(cdn + "firebase-storage.js");
+  const { getStorage, ref, uploadBytes, getMetadata, getBlob } = await import(cdn + "firebase-storage.js");
 
   const firebaseConfig = {
     apiKey: "AIzaSyA5Nc0TWI0jJTdu0V2fuGBcjYHRFu77xk4",
@@ -1131,77 +1126,53 @@
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const storage = getStorage(app);
+  storage.maxOperationRetryTime = 12000;
   const provider = new GoogleAuthProvider();
 
   const loginBtn = document.getElementById("login-btn");
   const logoutBtn = document.getElementById("logout-btn");
-  const uploadBtn = document.getElementById("upload-pdf-btn");
-  const pdfSelect = document.getElementById("cloud-pdfs-list");
-  const fileInput = document.getElementById("hidden-pdf-input");
   const statusText = document.getElementById("user-status");
 
   loginBtn.onclick = () => signInWithPopup(auth, provider).catch(err => alert("Sign-in error: " + err.message));
   logoutBtn.onclick = () => signOut(auth);
 
-  uploadBtn.onclick = () => fileInput.click();
-
-  fileInput.onchange = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    uploadBtn.textContent = "Uploading...";
-    try {
-      await window.savePdfToCloud(file, file.name);
-      await refreshPdfDropdown();
-      alert("Saved " + file.name + " to your Google cloud!");
-    } catch (err) {
-      alert("Upload failed: " + err.message);
-    } finally {
-      uploadBtn.textContent = "Save PDF to Cloud";
-      fileInput.value = "";
-    }
-  };
-
-  pdfSelect.onchange = () => {
-    if (pdfSelect.value) {
-      window.open(pdfSelect.value, "_blank");
-      pdfSelect.value = "";
-    }
-  };
-
-  window.savePdfToCloud = async function(pdfBlobOrFile, fileName) {
-    const user = auth.currentUser;
-    if (!user) throw new Error("Not signed in");
-    const fileRef = ref(storage, `users/${user.uid}/pdfs/${fileName}`);
-    await uploadBytes(fileRef, pdfBlobOrFile, { contentType: "application/pdf" });
-    return await getDownloadURL(fileRef);
-  };
-
-  async function refreshPdfDropdown() {
-    const user = auth.currentUser;
-    if (!user) return;
-    const folderRef = ref(storage, `users/${user.uid}/pdfs`);
-    const result = await listAll(folderRef);
-    pdfSelect.innerHTML = '<option value="">My Cloud PDFs (' + result.items.length + ')</option>';
-    for (const itemRef of result.items) {
-      const url = await getDownloadURL(itemRef);
-      const opt = document.createElement("option");
-      opt.value = url;
-      opt.textContent = itemRef.name;
-      pdfSelect.appendChild(opt);
-    }
+  function paperCloudRef(uid, key) {
+    return ref(storage, `users/${uid}/pdfs/studio-${encodeURIComponent(key)}.pdf`);
   }
 
-  onAuthStateChanged(auth, async (user) => {
+  async function readCloudPaper(key, read) {
+    await auth.authStateReady();
+    const owner = auth.currentUser?.uid;
+    if (!owner) return { owner: null, value: null };
+    let value;
+    try {
+      value = await read(paperCloudRef(owner, key));
+    } catch (error) {
+      if (error.code !== "storage/object-not-found") throw error;
+      value = null;
+    }
+    if (auth.currentUser?.uid !== owner) throw new Error("Google account changed. Try opening the paper again.");
+    return { owner, value };
+  }
+
+  window.archiveCloud = {
+    async has(key) { return Boolean((await readCloudPaper(key, getMetadata)).value); },
+    open(key) { return readCloudPaper(key, getBlob); },
+    async save(key, pdf, owner) {
+      await auth.authStateReady();
+      const uid = auth.currentUser?.uid;
+      if (!uid) throw new Error("Sign in with Google from the Allure menu, then try again.");
+      if (owner && uid !== owner) throw new Error("Google account changed. Reopen this paper to save to the active account.");
+      await uploadBytes(paperCloudRef(uid, key), pdf, { contentType: "application/pdf" });
+      return uid;
+    }
+  };
+
+  onAuthStateChanged(auth, (user) => {
     loginBtn.hidden = Boolean(user);
     logoutBtn.hidden = !user;
-    uploadBtn.hidden = !user;
-    pdfSelect.hidden = !user;
-    if (user) {
-      statusText.textContent = user.displayName || "Signed in";
-      await refreshPdfDropdown();
-    } else {
-      statusText.textContent = "Not signed in";
-    }
+    statusText.textContent = user ? user.displayName || "Signed in" : "Not signed in";
+    window.dispatchEvent(new Event("allure-cloud-account"));
   });
 </script>
 
@@ -2268,8 +2239,9 @@
           </dl>
 
           <div class="pin-area" id="pin-area">
-            <h2 class="section-title">Uploaded files · ${esc(zoneLabel(activeTz))}</h2>
-            <p class="muted" style="margin:0 0 0.75rem;font-size:0.8125rem">Added via Upload in the menu. Stored only on this device.</p>
+            <h2 class="section-title">Paper files · ${esc(zoneLabel(activeTz))}</h2>
+            <p class="muted" style="margin:0 0 0.75rem;font-size:0.8125rem">Open your cloud save or a PDF uploaded on this device. Save editable progress from Studio.</p>
+            <p id="paper-open-status" role="status"></p>
             <div class="pin-row" data-kind="question">
               <div>
                 <strong style="font-size:0.875rem">Question paper</strong>
@@ -2353,35 +2325,77 @@
     });
     if (timer.running) startTimerTick();
 
-    // Open uploaded files for this slot
-    async function refreshPins() {
-      for (const row of app.querySelectorAll("#pin-area .pin-row")) {
-        const { kind } = row.dataset;
-        const key = fileKey(paperId, activeTz, kind);
-        const stored = await readPin(key).catch(() => null);
-        if (!row.isConnected) return;
-        const nameEl = row.querySelector(".pin-name");
-        const openBtn = row.querySelector(".pin-open");
-        if (!stored) continue;
-        nameEl.textContent = stored.name;
-        openBtn.classList.remove("hidden");
-        openBtn.onclick = async () => {
+    // Keep local uploads and per-account Studio saves separate.
+    const openStatus = app.querySelector("#paper-open-status");
+    let pinRevision = 0;
+    const paperRows = [...app.querySelectorAll("#pin-area .pin-row")];
+    for (const row of paperRows) {
+      const { kind } = row.dataset;
+      const key = fileKey(paperId, activeTz, kind);
+      const openBtn = row.querySelector(".pin-open");
+      openBtn.onclick = async () => {
+        openBtn.disabled = true;
+        openStatus.textContent = "Opening PDF…";
+        try {
+          let cloud = null;
+          let notice = "";
+          if (window.archiveCloud) {
+            try { cloud = await window.archiveCloud.open(key); }
+            catch { notice = "Cloud copy unavailable. Opened the PDF on this device instead."; }
+          }
+          const stored = cloud?.value ? null : await readPin(key).catch(() => null);
+          if (!openBtn.isConnected) return;
+          if (!cloud?.value && !stored) {
+            openStatus.textContent = "No PDF could be opened. Check your connection or upload a local copy.";
+            return;
+          }
           const reference = kind === "question"
             ? await readPin(fileKey(paperId, activeTz, "markscheme")).catch(() => null)
             : null;
-          if (openBtn.isConnected) openPdfStudio({
-            file: stored.blob,
-            title: stored.name,
+          if (!openBtn.isConnected) return;
+          openStatus.textContent = "";
+          await openPdfStudio({
+            file: cloud?.value || stored.blob,
+            title: stored?.name || `${paperTitle(paper)}${kind === "markscheme" ? " — Markscheme" : ""}`,
+            restoreCloud: Boolean(cloud?.value),
+            notice,
             reference: reference && (reference.blob.type === "application/pdf" || /\.pdf$/i.test(reference.name)) ? reference.blob : null
-          });
-        };
-      }
+          }, notice ? null : { key, owner: cloud?.owner });
+        } finally {
+          openBtn.disabled = false;
+        }
+      };
     }
-    refreshPins();
+    refreshCloudPins = async () => {
+      const revision = ++pinRevision;
+      await Promise.all(paperRows.map(async row => {
+        const key = fileKey(paperId, activeTz, row.dataset.kind);
+        const stored = await readPin(key).catch(() => null);
+        if (!row.isConnected || revision !== pinRevision) return;
+        const openBtn = row.querySelector(".pin-open");
+        const nameEl = row.querySelector(".pin-name");
+        nameEl.textContent = stored?.name || "Not uploaded";
+        openBtn.classList.toggle("hidden", !stored);
+        try {
+          const hasCloud = await window.archiveCloud?.has(key);
+          if (!row.isConnected || revision !== pinRevision || !hasCloud) return;
+          nameEl.textContent = "Editable cloud save available";
+          openBtn.classList.remove("hidden");
+        } catch {
+          if (row.isConnected && revision === pinRevision && !stored) {
+            nameEl.textContent = "Cloud status unavailable";
+          }
+        }
+      }));
+    };
+    refreshCloudPins();
   }
 
+  let refreshCloudPins;
+  window.addEventListener("allure-cloud-account", () => refreshCloudPins?.());
+
   let studioFrameReady;
-  async function openPdfStudio(options) {
+  async function openPdfStudio(options, cloudSlot) {
     const dialog = document.getElementById("pdf-studio-dialog");
     const frame = document.getElementById("pdf-studio-frame");
     if (!studioFrameReady) {
@@ -2391,7 +2405,34 @@
     }
     if (!dialog.open) dialog.showModal();
     await studioFrameReady;
-    if (options && dialog.open) frame.contentWindow.postMessage({ type: "allure-studio-open", ...options }, window.origin === "null" && frame.hasAttribute("srcdoc") ? "*" : window.origin);
+    if (!options || !dialog.open) return;
+    // Give this document a private save channel bound to its archive slot.
+    const channel = cloudSlot && window.origin !== "null" ? new MessageChannel() : null;
+    if (channel) {
+      let saving = false;
+      channel.port1.onmessage = async ({ data }) => {
+        if (saving || !(data instanceof Blob) || data.type !== "application/pdf") return;
+        if (!dialog.open) {
+          channel.port1.postMessage({ saved: false, message: "Reopen Studio to save this paper." });
+          return;
+        }
+        saving = true;
+        try {
+          if (!window.archiveCloud) throw new Error("Cloud storage isn't available. Try again or download an editable PDF.");
+          cloudSlot.owner = await window.archiveCloud.save(cloudSlot.key, data, cloudSlot.owner);
+          channel.port1.postMessage({ saved: true });
+          refreshCloudPins?.();
+        } catch (error) {
+          const message = error.code?.startsWith("storage/")
+            ? "Cloud save failed. Check your connection and storage access, or download an editable PDF."
+            : error.message;
+          channel.port1.postMessage({ saved: false, message });
+        } finally {
+          saving = false;
+        }
+      };
+    }
+    frame.contentWindow.postMessage({ type: "allure-studio-open", ...options }, window.origin === "null" && frame.hasAttribute("srcdoc") ? "*" : window.origin, channel ? [channel.port2] : []);
   }
 
   const archiveMenu = document.getElementById("archive-menu");
@@ -2441,6 +2482,7 @@
   }
 
   function render() {
+    refreshCloudPins = null;
     const route = parseHash();
     if (route.page === "paper") renderPaper(route.subjectId, route.paperId, route.tz);
     else if (route.page === "subject") renderSubject(route.subjectId);

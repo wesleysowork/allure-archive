@@ -966,6 +966,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
             <strong>Quick Save Editable PDF (Ctrl+S)</strong>
             <span>Keeps visible marks and editable layers</span>
           </button>
+          <button class="dropdown-item" onclick="closeSaveMenu(); saveCloudPdf();">
+            <strong>Save Editable PDF to Cloud</strong>
+            <span>Resume this archive paper with your annotations still editable</span>
+          </button>
           <button class="dropdown-item" onclick="saveAnnotatedPdf(false); closeSaveMenu();">
             <strong>Save As Flattened PDF</strong>
             <span>Pure visual PDF for printing or submission</span>
@@ -2085,6 +2089,7 @@ const pdfJsRoot = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
 const encoder = new TextEncoder();
 let pdfEngine, busy = false, dirty = false, refObserver, scrollFrame, skipScrollUntil = 0;
 let searchRun = 0;
+let editRevision = 0;
 
 function reportError(error) {
   console.error(error);
@@ -2123,6 +2128,7 @@ async function getPdf(bytes) {
 }
 
 function markChanged() {
+  ++editRevision;
   dirty = true;
   $('savePill').textContent = 'Unsaved changes';
   $('savePill').classList.add('dirty');
@@ -2328,15 +2334,31 @@ async function readPaperBytes(file, filename) {
   }
 }
 
-async function openFile(file, filename = file.name, reference) {
-  if (busy) return;
-  if (dirty && !confirm('Replace the current PDF and discard unsaved changes?')) return;
+let cloudSavePort = null;
+
+async function readEditableLayers({ bytes, json }) {
+  const data = JSON.parse(new TextDecoder().decode(json));
+  if (data.version !== stateVersion) throw new Error('This editable PDF uses an unsupported Studio version.');
+  const source = await getPdf(bytes);
+  try {
+    return { source, bytes, restored: validateProgress(data, source.numPages) };
+  } catch (error) {
+    void source.destroy().catch(() => {});
+    throw error;
+  }
+}
+
+async function openFile(file, filename = file.name, reference, { port, restoreCloud, notice } = {}) {
+  if (busy || (dirty && !confirm('Replace the current PDF and discard unsaved changes?'))) {
+    port?.close();
+    return;
+  }
   busy = true;
   studioView.setAttribute('aria-busy', 'true');
   $('studioLoadStatus').textContent = 'Opening PDF…';
   let pdf;
   try {
-    const bytes = await readPaperBytes(file, filename);
+    let bytes = await readPaperBytes(file, filename);
     pdf = await getPdf(bytes);
     const pages = [];
     for (let i = 0; i < pdf.numPages; i++) {
@@ -2346,14 +2368,32 @@ async function openFile(file, filename = file.name, reference) {
     }
     if (!pages.length) throw new Error('The PDF contains no pages.');
 
+    const attachments = await pdf.getAttachments().catch(() => null);
+    const content = name => Object.values(attachments || {}).find(item => item.filename === name)?.content || attachments?.[name]?.content;
+    const pending = content(sourceAttachment) && content(annotationsAttachment)
+      ? { bytes: content(sourceAttachment), json: content(annotationsAttachment) }
+      : null;
+    let restored;
+    if (restoreCloud) {
+      if (!pending) throw new Error('This cloud PDF is missing its editable layers.');
+      const editable = await readEditableLayers(pending);
+      void pdf.destroy().catch(() => {});
+      pdf = editable.source;
+      bytes = editable.bytes;
+      restored = editable.restored;
+    }
+
     const old = Studio.pdfjsDoc;
     if (Studio.timerRunning) toggleTimer();
     Object.assign(Studio, {
       originalBytes: bytes, pdfjsDoc: pdf, pagesMeta: pages,
       title: String(filename || 'Untitled Paper').replace(/\.pdf$/i, ''), status: 'IN PROGRESS',
       annotations: Object.create(null), bookmarks: [], history: [], future: [],
-      currentPage: 0, timerInitial: 5400, timerSeconds: 5400
+      currentPage: 0, timerInitial: 5400, timerSeconds: 5400,
+      ...restored
     });
+    cloudSavePort?.close();
+    cloudSavePort = port || null;
     dismissRestoreBanner();
     if (old) void old.destroy().catch(() => {});
     imgCache.clear();
@@ -2369,13 +2409,11 @@ async function openFile(file, filename = file.name, reference) {
     $('sidebarToggleBtn').setAttribute('aria-expanded', String(!$('studioSidebar').classList.contains('collapsed')));
     refreshDocument();
     fitWidth();
-    markLocal();
+    markLocal(restoreCloud ? 'Cloud save restored' : undefined);
     $('studioDocTitle').focus();
 
-    const attachments = await pdf.getAttachments().catch(() => null);
-    const content = name => Object.values(attachments || {}).find(item => item.filename === name)?.content || attachments?.[name]?.content;
-    if (content(sourceAttachment) && content(annotationsAttachment)) {
-      Studio.pendingAttachment = { bytes: content(sourceAttachment), json: content(annotationsAttachment) };
+    if (!restoreCloud && pending) {
+      Studio.pendingAttachment = pending;
       $('restoreBanner').classList.add('active');
     }
     if (reference instanceof Blob) {
@@ -2385,7 +2423,9 @@ async function openFile(file, filename = file.name, reference) {
         fitWidth();
       } catch (error) { reportError(error); }
     }
+    if (notice) toast(notice);
   } catch (error) {
+    if (port !== cloudSavePort) port?.close();
     if (pdf && pdf !== Studio.pdfjsDoc) void pdf.destroy().catch(() => {});
     $('studioLoadStatus').textContent = 'Could not open this PDF. Try a different file.';
     reportError(error);
@@ -2401,11 +2441,9 @@ async function applyPendingAttachmentRestore() {
   busy = true;
   let source;
   try {
-    const { bytes, json } = Studio.pendingAttachment;
-    const data = JSON.parse(new TextDecoder().decode(json));
-    if (data.version !== stateVersion) throw new Error('This editable PDF uses an unsupported Studio version.');
-    source = await getPdf(bytes);
-    const restored = validateProgress(data, source.numPages);
+    const editable = await readEditableLayers(Studio.pendingAttachment);
+    source = editable.source;
+    const { bytes, restored } = editable;
     const old = Studio.pdfjsDoc;
     if (Studio.timerRunning) toggleTimer();
     Object.assign(Studio, restored, { pdfjsDoc: source, originalBytes: bytes, currentPage: 0, history: [], future: [] });
@@ -2510,6 +2548,36 @@ async function saveAnnotatedPdf(editable) {
     download(blob, `${safeFilename()}${editable ? ' - Editable' : ' - Annotated'}.pdf`);
     if (editable) markLocal('Editable PDF exported');
     toast('PDF downloaded.', 'success');
+  } catch (error) { reportError(error); }
+  finally { busy = false; }
+}
+
+async function saveCloudPdf() {
+  if (busy || !Studio.originalBytes) return;
+  const port = cloudSavePort;
+  if (!port) {
+    toast('Open a paper from the archive with cloud access to save here, or download an editable PDF.', 'error');
+    return;
+  }
+  busy = true;
+  const revision = editRevision;
+  toast('Saving editable PDF to cloud…');
+  try {
+    const pdf = await buildAnnotatedPdf(true);
+    await new Promise((resolve, reject) => {
+      port.onmessage = ({ data }) => {
+        port.onmessage = null;
+        if (data?.saved) resolve();
+        else reject(new Error(data?.message || 'Cloud save failed. Try again or download an editable PDF.'));
+      };
+      port.postMessage(pdf);
+    });
+    if (revision === editRevision) {
+      markLocal('Saved to cloud');
+      toast('Editable PDF saved to cloud.', 'success');
+    } else {
+      toast('Cloud copy saved. Newer edits still need saving.');
+    }
   } catch (error) { reportError(error); }
   finally { busy = false; }
 }
@@ -2635,7 +2703,11 @@ window.addEventListener('message', event => {
   if (event.origin !== origin || event.source !== parent || parent === window) return;
   const message = event.data;
   if (message?.type === 'allure-studio-open' && message.file instanceof Blob) {
-    openFile(message.file, message.title, message.reference);
+    openFile(message.file, message.title, message.reference, {
+      port: event.ports[0],
+      restoreCloud: message.restoreCloud === true,
+      notice: message.notice
+    });
   }
 });
 window.addEventListener('beforeunload', event => { if (dirty) event.preventDefault(); });
