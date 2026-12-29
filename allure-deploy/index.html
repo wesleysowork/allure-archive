@@ -239,6 +239,12 @@
       fill: none;
     }
     .header-btn[data-label]::after { display: none; }
+    #btn-archive-menu svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+      stroke: none;
+    }
 
     .shell-nav {
       display: flex;
@@ -298,6 +304,7 @@
       border-top: 8px solid #000;
       background: var(--pure);
       color: var(--obsidian);
+      overflow-y: auto;
       overscroll-behavior: contain;
     }
     .archive-menu::backdrop { background: rgb(0 0 0 / 55%); }
@@ -316,6 +323,7 @@
       letter-spacing: 0.085em;
       text-transform: uppercase;
     }
+    .archive-menu-head .header-icon svg { width: 16px; height: 16px; }
     .archive-menu-nav { display: grid; padding-block: 0.5rem; }
     .archive-menu-nav a {
       display: flex;
@@ -338,7 +346,8 @@
       border-top: 1px solid var(--hairline);
     }
     .archive-menu-account p { overflow-wrap: anywhere; }
-    .archive-menu-account button {
+    .archive-menu-account :is(button, select) {
+      max-width: 100%;
       min-height: 44px;
       padding: 0.5rem 0.875rem;
       border: 1px solid var(--obsidian);
@@ -1080,16 +1089,27 @@
     </div>
   </template>
   <div id="app"></div>
-<div id="auth-controls" style="position:fixed; top:16px; left:16px; z-index:99999; background:rgba(15,15,15,0.85); color:#fff; padding:8px 14px; border-radius:8px; font-family:sans-serif; font-size:13px; display:flex; align-items:center; gap:10px; backdrop-filter:blur(6px); border:1px solid rgba(255,255,255,0.15);">
-  <span id="user-status">Not signed in</span>
-  <button id="login-btn" style="background:#fff; color:#000; border:none; padding:5px 10px; border-radius:5px; cursor:pointer; font-weight:600;">Sign in with Google</button>
-  <button id="upload-pdf-btn" style="display:none; background:#2563eb; color:#fff; border:none; padding:5px 10px; border-radius:5px; cursor:pointer; font-weight:600;">Save PDF to Cloud</button>
-  <select id="cloud-pdfs-list" style="display:none; background:#222; color:#fff; border:1px solid #444; padding:4px 8px; border-radius:5px; max-width:160px;">
-    <option value="">My Cloud PDFs...</option>
-  </select>
-  <button id="logout-btn" style="display:none; background:#444; color:#fff; border:none; padding:5px 10px; border-radius:5px; cursor:pointer;">Sign out</button>
-  <input type="file" id="hidden-pdf-input" accept="application/pdf" style="display:none;" />
-</div>
+  <dialog class="archive-menu" id="archive-menu" aria-labelledby="archive-menu-title">
+    <div class="archive-menu-head">
+      <h2 class="archive-menu-title" id="archive-menu-title">Allure Menu</h2>
+      <form method="dialog">
+        <button type="submit" class="header-icon" aria-label="Close menu" autofocus>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4.5 4.5 15 15m0-15-15 15"/></svg>
+        </button>
+      </form>
+    </div>
+    <nav class="archive-menu-nav" id="archive-menu-nav" aria-label="Primary"></nav>
+    <section class="archive-menu-account" id="auth-controls" aria-label="Account">
+      <p id="user-status" role="status">Not signed in</p>
+      <button id="login-btn" type="button">Sign in with Google</button>
+      <button id="upload-pdf-btn" type="button" hidden>Save PDF to Cloud</button>
+      <select id="cloud-pdfs-list" aria-label="My Cloud PDFs" hidden>
+        <option value="">My Cloud PDFs...</option>
+      </select>
+      <button id="logout-btn" type="button" hidden>Sign out</button>
+      <input type="file" id="hidden-pdf-input" accept="application/pdf" hidden />
+    </section>
+  </dialog>
 
 <script type="module">
   const cdn = "https:" + "//www." + "gstatic" + ".com/firebasejs/11.0.1/";
@@ -1172,38 +1192,18 @@
   }
 
   onAuthStateChanged(auth, async (user) => {
+    loginBtn.hidden = Boolean(user);
+    logoutBtn.hidden = !user;
+    uploadBtn.hidden = !user;
+    pdfSelect.hidden = !user;
     if (user) {
-      loginBtn.style.display = "none";
-      logoutBtn.style.display = "inline-block";
-      uploadBtn.style.display = "inline-block";
-      pdfSelect.style.display = "inline-block";
-      statusText.textContent = user.displayName;
+      statusText.textContent = user.displayName || "Signed in";
       await refreshPdfDropdown();
     } else {
-      loginBtn.style.display = "inline-block";
-      logoutBtn.style.display = "none";
-      uploadBtn.style.display = "none";
-      pdfSelect.style.display = "none";
       statusText.textContent = "Not signed in";
     }
   });
 </script>
-  <dialog class="archive-menu" id="archive-menu" aria-labelledby="archive-menu-title">
-    <div class="archive-menu-head">
-      <h2 class="archive-menu-title" id="archive-menu-title">Allure Menu</h2>
-      <form method="dialog">
-        <button type="submit" class="header-icon" aria-label="Close menu" autofocus>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
-        </button>
-      </form>
-    </div>
-    <nav class="archive-menu-nav" id="archive-menu-nav" aria-label="Primary"></nav>
-    <section class="archive-menu-account" aria-label="Account">
-      <p id="user-status" role="status">Not signed in</p>
-      <button id="login-btn" type="button">Sign in with Google</button>
-      <button id="logout-btn" type="button" hidden>Sign out</button>
-    </section>
-  </dialog>
 
 
 
@@ -2012,7 +2012,7 @@
         <div class="shell-top header-upper">
           <div class="shell-top-left">
             <button type="button" class="header-icon" id="btn-archive-menu" aria-label="Open menu" aria-haspopup="dialog" aria-controls="archive-menu" aria-expanded="false">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.75"/><circle cx="12" cy="12" r="1.75"/><circle cx="19" cy="12" r="1.75"/></svg>
             </button>
           </div>
           <a class="logo brand-logo" href="#/" data-nav aria-label="Allure home">
