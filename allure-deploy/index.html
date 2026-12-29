@@ -1137,9 +1137,8 @@
           url: cloudData.secure_url,
           updatedAt: new Date().toISOString()
         }, { merge: true });
-        if (window.renderUserCloudPdfs) await window.renderUserCloudPdfs(user.uid);
+             if (window.renderUserCloudPdfs) await window.renderUserCloudPdfs(user.uid);
       }
-
 
       // Return a fake Firebase Storage success response so the Figma UI thinks Firebase succeeded!
       return new Response(JSON.stringify({
@@ -1148,6 +1147,23 @@
         cloudinaryUrl: cloudData.secure_url
       }), { status: 200, headers: { "Content-Type": "application/json" } });
     }
+
+    // Intercept GET requests when pressing OPEN on a paper that has a cloud-saved version
+    if (urlStr.includes("firebasestorage." + "googleapis" + ".com") && (!options?.method || options.method === "GET")) {
+      const savedMap = window._savedCloudPdfsMap || {};
+      const decodedUrl = decodeURIComponent(urlStr).toLowerCase().replace(/[\s_]+/g, "_");
+
+      const matchedKey = Object.keys(savedMap).find((key) => {
+        const cleanKey = key.replace(/\.pdf$/i, "").replace(/[\s_]+/g, "_");
+        return decodedUrl.includes(cleanKey);
+      });
+
+      if (matchedKey && savedMap[matchedKey]) {
+        console.log("Loading cloud-saved version from Cloudinary:", matchedKey);
+        return originalFetch(savedMap[matchedKey]);
+      }
+    }
+
     return originalFetch.apply(this, arguments);
   };
 
@@ -1172,6 +1188,11 @@
   const db = getFirestore(app);
   const provider = new GoogleAuthProvider();
 
+  window._fbAuth = auth;
+  window._fbDb = db;
+  window._fbDoc = doc;
+  window._fbSetDoc = setDoc;
+
   // 1. Connect to your existing menu buttons
   const loginBtn = document.getElementById("login-btn");
   const logoutBtn = document.getElementById("logout-btn");
@@ -1180,51 +1201,61 @@
   loginBtn.onclick = () => signInWithPopup(auth, provider);
   logoutBtn.onclick = () => signOut(auth);
 
-   const pdfsContainer = document.getElementById("cloud-pdfs-container");
+  const pdfsContainer = document.getElementById("cloud-pdfs-container");
   const pdfsList = document.getElementById("cloud-pdfs-list");
+  window._savedCloudPdfsMap = {};
 
-  async function renderUserCloudPdfs(uid) {
-    pdfsList.innerHTML = '<li style="font-size:11px; opacity:0.6;">Loading saved PDFs...</li>';
+  window.renderUserCloudPdfs = async function(uid) {
+    pdfsList.innerHTML = '<li style="font-size:11px; color:#555;">Loading saved PDFs...</li>';
     pdfsContainer.hidden = false;
 
     const snap = await getDocs(collection(db, "users", uid, "savedPdfs"));
     pdfsList.innerHTML = "";
+    window._savedCloudPdfsMap = {};
 
     if (snap.empty) {
-      pdfsList.innerHTML = '<li style="font-size:11px; opacity:0.5;">No cloud PDFs saved yet.</li>';
+      pdfsList.innerHTML = '<li style="font-size:11px; color:#555;">No cloud PDFs saved yet.</li>';
       return;
     }
 
     snap.forEach((docSnap) => {
       const item = docSnap.data();
+      const title = item.title || docSnap.id;
+
+      // Store normalized key so pressing OPEN matches even if spaces/underscores differ
+      window._savedCloudPdfsMap[title.toLowerCase()] = item.url;
+
       const li = document.createElement("li");
       const link = document.createElement("a");
       link.href = item.url;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
-      link.textContent = item.title || docSnap.id;
-            link.style.cssText = "display:block; color:#000; text-decoration:none; font-size:12px; padding:6px 8px; background:rgba(0,0,0,0.06); border-radius:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;";
+      link.textContent = title;
+      link.style.cssText = "display:block; color:#000; text-decoration:none; font-size:12px; padding:6px 8px; background:rgba(0,0,0,0.06); border-radius:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;";
       link.onmouseover = () => (link.style.background = "rgba(0,0,0,0.14)");
       link.onmouseout = () => (link.style.background = "rgba(0,0,0,0.06)");
       li.appendChild(link);
       pdfsList.appendChild(li);
     });
-  }
+  };
 
-  onAuthStateChanged(auth, async (user) => {
+
+   onAuthStateChanged(auth, async (user) => {
     if (user) {
       loginBtn.hidden = true;
       logoutBtn.hidden = false;
       statusText.textContent = `Signed in as ${user.displayName}`;
-      await renderUserCloudPdfs(user.uid);
+      await window.renderUserCloudPdfs(user.uid);
     } else {
       loginBtn.hidden = false;
       logoutBtn.hidden = true;
       pdfsContainer.hidden = true;
       pdfsList.innerHTML = "";
+      window._savedCloudPdfsMap = {};
       statusText.textContent = "Not signed in";
     }
   });
+
 
 
   // 2. Cloudinary + Firestore helper (callable from pdf-studio.html too)
