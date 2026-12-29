@@ -1100,11 +1100,16 @@
       </form>
     </div>
     <nav class="archive-menu-nav" id="archive-menu-nav" aria-label="Primary"></nav>
-    <section class="archive-menu-account" id="auth-controls" aria-label="Account">
+        <section class="archive-menu-account" id="auth-controls" aria-label="Account">
       <p id="user-status" role="status">Not signed in</p>
       <button id="login-btn" type="button">Sign in with Google</button>
       <button id="logout-btn" type="button" hidden>Sign out</button>
+      <div id="cloud-pdfs-container" hidden style="margin-top:16px; border-top:1px solid rgba(255,255,255,0.12); padding-top:12px;">
+        <p style="font-size:10px; letter-spacing:0.14em; text-transform:uppercase; opacity:0.6; margin-bottom:8px;">My Cloud PDFs</p>
+        <ul id="cloud-pdfs-list" style="list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:6px; max-height:180px; overflow-y:auto;"></ul>
+      </div>
     </section>
+
   </dialog>
 
 <script type="module">
@@ -1162,17 +1167,52 @@
   loginBtn.onclick = () => signInWithPopup(auth, provider);
   logoutBtn.onclick = () => signOut(auth);
 
+   const pdfsContainer = document.getElementById("cloud-pdfs-container");
+  const pdfsList = document.getElementById("cloud-pdfs-list");
+
+  async function renderUserCloudPdfs(uid) {
+    pdfsList.innerHTML = '<li style="font-size:11px; opacity:0.6;">Loading saved PDFs...</li>';
+    pdfsContainer.hidden = false;
+
+    const snap = await getDocs(collection(db, "users", uid, "savedPdfs"));
+    pdfsList.innerHTML = "";
+
+    if (snap.empty) {
+      pdfsList.innerHTML = '<li style="font-size:11px; opacity:0.5;">No cloud PDFs saved yet.</li>';
+      return;
+    }
+
+    snap.forEach((docSnap) => {
+      const item = docSnap.data();
+      const li = document.createElement("li");
+      const link = document.createElement("a");
+      link.href = item.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = item.title || docSnap.id;
+      link.style.cssText = "display:block; color:#fff; text-decoration:none; font-size:12px; padding:6px 8px; background:rgba(255,255,255,0.06); border-radius:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;";
+      link.onmouseover = () => (link.style.background = "rgba(255,255,255,0.14)");
+      link.onmouseout = () => (link.style.background = "rgba(255,255,255,0.06)");
+      li.appendChild(link);
+      pdfsList.appendChild(li);
+    });
+  }
+
   onAuthStateChanged(auth, async (user) => {
     if (user) {
       loginBtn.hidden = true;
       logoutBtn.hidden = false;
       statusText.textContent = `Signed in as ${user.displayName}`;
+      await renderUserCloudPdfs(user.uid);
     } else {
       loginBtn.hidden = false;
       logoutBtn.hidden = true;
+      pdfsContainer.hidden = true;
+      pdfsList.innerHTML = "";
       statusText.textContent = "Not signed in";
     }
   });
+
 
   // 2. Cloudinary + Firestore helper (callable from pdf-studio.html too)
   const CLOUDINARY_CLOUD_NAME = "mtwajdd9";
