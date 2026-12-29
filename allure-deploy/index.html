@@ -1203,9 +1203,9 @@
       link.target = "_blank";
       link.rel = "noopener noreferrer";
       link.textContent = item.title || docSnap.id;
-      link.style.cssText = "display:block; color:#fff; text-decoration:none; font-size:12px; padding:6px 8px; background:rgba(255,255,255,0.06); border-radius:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;";
-      link.onmouseover = () => (link.style.background = "rgba(255,255,255,0.14)");
-      link.onmouseout = () => (link.style.background = "rgba(255,255,255,0.06)");
+            link.style.cssText = "display:block; color:#000; text-decoration:none; font-size:12px; padding:6px 8px; background:rgba(0,0,0,0.06); border-radius:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;";
+      link.onmouseover = () => (link.style.background = "rgba(0,0,0,0.14)");
+      link.onmouseout = () => (link.style.background = "rgba(0,0,0,0.06)");
       li.appendChild(link);
       pdfsList.appendChild(li);
     });
