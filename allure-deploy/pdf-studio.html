@@ -7,9 +7,894 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&family=Jost:wght@300;400;500;600&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="pdf-studio.css">
+  <style>
+*, *::before, *::after {
+  border-radius: 0px !important;
+  box-sizing: border-box;
+}
+
+:root {
+  --white: #FFFFFF;
+  --pure: #FFFFFF;
+  --ivory: #f9f9f9;
+  --ink: #1d1d1d;
+  --obsidian: #1d1d1d;
+  --muted: #767676;
+  --line: #ececec;
+  --hairline: #ececec;
+  --champagne: #B89B5E;
+  --danger: #8c3a32;
+  --success: #2f6b55;
+
+  /* Typography */
+  --font-sans: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-ui: 'Jost', sans-serif;
+
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--white);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 1px solid var(--champagne);
+  outline-offset: 1px;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #d0d0d0; }
+::-webkit-scrollbar-thumb:hover { background: #999; }
+.studio-view {
+  height: 100dvh;
+  display: none;
+  flex-direction: column;
+  background: #ececef;
+  overflow: hidden;
+}
+.studio-view.active {
+  display: flex;
+}
+.studio-view.dark-chrome {
+  background: #121318;
+  color: #f0f0f2;
+}
+.studio-view.fullscreen {
+  position: fixed;
+  inset: 0;
+  height: 100vh !important;
+  z-index: 2000;
+}
+
+/* Top Action Bar */
+.studio-topbar {
+  height: 48px;
+  background: var(--white);
+  border-bottom: 1px solid var(--hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  gap: 8px;
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+.dark-chrome .studio-topbar {
+  background: #181a20;
+  border-color: #2a2d38;
+  color: #f0f0f2;
+}
+.studio-topbar-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.studio-doc-title {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  border: 1px solid transparent;
+  padding: 4px 6px;
+  width: 190px;
+  background: transparent;
+}
+.studio-doc-title:hover, .studio-doc-title:focus {
+  border-color: var(--line);
+  background: var(--ivory);
+}
+.dark-chrome .studio-doc-title:hover, .dark-chrome .studio-doc-title:focus {
+  background: #22252e;
+  border-color: #3a3e4d;
+}
+
+.studio-select {
+  font-family: var(--font-sans);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid var(--line);
+  background: var(--white);
+  padding: 5px 8px;
+  height: 30px;
+}
+.dark-chrome .studio-select {
+  background: #22252e;
+  border-color: #3a3e4d;
+  color: #f0f0f2;
+}
+
+.save-pill {
+  font-family: var(--font-sans);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  color: var(--success);
+  white-space: nowrap;
+}
+.save-pill.saving { color: var(--champagne); border-color: var(--champagne); }
+.save-pill.dirty { color: var(--danger); border-color: var(--danger); }
+
+/* Timer Widget */
+.timer-widget {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--line);
+  padding: 2px 6px;
+  height: 30px;
+  background: var(--ivory);
+}
+.dark-chrome .timer-widget {
+  background: #22252e;
+  border-color: #3a3e4d;
+}
+.timer-widget.warning {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.timer-display {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  min-width: 58px;
+  text-align: center;
+}
+.timer-btn {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  border: 1px solid transparent;
+}
+.timer-btn:hover { background: rgba(0,0,0,0.06); }
+
+.st-btn {
+  height: 30px;
+  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid var(--line);
+  font-family: var(--font-sans);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: var(--white);
+  white-space: nowrap;
+}
+.st-btn:hover { background: var(--ivory); border-color: #ccc; }
+.st-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+.st-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.dark-chrome .st-btn {
+  background: #22252e;
+  border-color: #3a3e4d;
+  color: #f0f0f2;
+}
+.dark-chrome .st-btn.active {
+  background: var(--champagne);
+  border-color: var(--champagne);
+  color: #fff;
+}
+
+/* Save Dropdown */
+.dropdown-wrap {
+  position: relative;
+}
+.dropdown-menu {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: 100%;
+  margin-top: 2px;
+  width: 270px;
+  background: var(--white);
+  border: 1px solid var(--ink);
+  z-index: 1200;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+}
+.dropdown-menu.open { display: block; }
+.dropdown-item {
+  width: 100%;
+  text-align: left;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dropdown-item:hover { background: var(--ivory); }
+.dropdown-item strong {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.dropdown-item span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* Contextual Properties Bar */
+.studio-propbar {
+  min-height: 40px;
+  background: var(--ivory);
+  border-bottom: 1px solid var(--hairline);
+  display: flex;
+  align-items: center;
+  padding: 4px 14px;
+  gap: 12px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  font-family: var(--font-sans);
+  font-size: 10px;
+}
+.dark-chrome .studio-propbar {
+  background: #14161c;
+  border-color: #2a2d38;
+}
+.swatch-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.swatch {
+  width: 18px;
+  height: 18px;
+  border: 1px solid rgba(0,0,0,0.22);
+  cursor: pointer;
+}
+.swatch.active {
+  outline: 2px solid var(--champagne);
+  outline-offset: 1px;
+}
+.prop-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-right: 1px solid var(--line);
+  padding-right: 12px;
+}
+.prop-group:last-child { border-right: none; }
+.prop-lbl {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Studio Body Layout */
+.studio-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  position: relative;
+}
+
+/* Left Vertical Tool Rail */
+.tool-rail {
+  width: 48px;
+  background: var(--white);
+  border-right: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 0;
+  gap: 4px;
+  flex-shrink: 0;
+  overflow-y: auto;
+}
+.dark-chrome .tool-rail {
+  background: #181a20;
+  border-color: #2a2d38;
+}
+.tool-btn {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  position: relative;
+  color: var(--ink);
+  transition: background 0.12s;
+}
+.dark-chrome .tool-btn { color: #d8d9e0; }
+.tool-btn:hover { background: var(--ivory); border-color: var(--line); }
+.dark-chrome .tool-btn:hover { background: #262934; border-color: #3a3e4d; }
+.tool-btn.active {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+.dark-chrome .tool-btn.active {
+  background: var(--champagne);
+  color: #fff;
+  border-color: var(--champagne);
+}
+.tool-btn svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  fill: none;
+}
+.tool-key {
+  position: absolute;
+  bottom: 1px;
+  right: 2px;
+  font-family: var(--font-sans);
+  font-size: 7px;
+  font-weight: 700;
+  opacity: 0.6;
+}
+
+/* Left Collapsible Sidebar (Thumbnails / Notes / Bookmarks) */
+.studio-sidebar {
+  width: 260px;
+  background: var(--white);
+  border-right: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  min-height: 0;
+}
+.studio-sidebar.collapsed { display: none; }
+.dark-chrome .studio-sidebar {
+  background: #181a20;
+  border-color: #2a2d38;
+}
+.sidebar-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-bottom: 1px solid var(--hairline);
+}
+.sidebar-tab {
+  font-family: var(--font-sans);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 10px 4px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+}
+.sidebar-tab.active {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+.dark-chrome .sidebar-tab.active {
+  color: #fff;
+  border-bottom-color: var(--champagne);
+}
+.sidebar-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
+  min-height: 0;
+}
+
+.thumb-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+  padding: 8px;
+  border-bottom: 1px solid var(--hairline);
+}
+.thumb-item {
+  border: 1px solid var(--line);
+  padding: 6px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  background: var(--ivory);
+  transition: border-color 0.15s;
+}
+.dark-chrome .thumb-item {
+  background: #22252e;
+  border-color: #3a3e4d;
+}
+.thumb-item.active {
+  border-color: var(--champagne);
+  border-width: 2px;
+}
+.thumb-item.drag-over {
+  border-top: 3px solid var(--champagne);
+}
+.thumb-canvas-wrap {
+  background: #fff;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+}
+.thumb-canvas-wrap canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.thumb-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 4px;
+  font-family: var(--font-sans);
+  font-size: 9px;
+  font-weight: 600;
+}
+
+/* Marks & Notes Feed */
+.tally-card {
+  border: 1px solid var(--champagne);
+  background: #faf7f0;
+  padding: 10px;
+  margin-bottom: 10px;
+  color: var(--ink);
+}
+.tally-score {
+  font-family: var(--font-serif);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+}
+.feed-item {
+  border: 1px solid var(--line);
+  padding: 8px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.feed-item:hover { border-color: var(--ink); }
+
+/* Main Stage + Split View */
+.studio-stage-wrap {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+}
+
+.pdf-viewport {
+  flex: 1;
+  overflow: auto;
+  position: relative;
+  background: #d8d9de;
+  padding: 28px 24px 84px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+.dark-chrome .pdf-viewport { background: #0e0f13; }
+
+.pdf-viewport.spread-mode .pages-container {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 18px;
+  justify-content: center;
+}
+.pages-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+}
+
+/* Individual Page Shell */
+.pdf-page-shell {
+  position: relative;
+  background: #fff;
+  box-shadow: 0 2px 14px rgba(0,0,0,0.14);
+  flex-shrink: 0;
+  overflow: hidden;
+  user-select: none;
+}
+.pdf-page-shell.night-filter .base-pdf-canvas {
+  filter: invert(0.92) hue-rotate(180deg);
+}
+.base-pdf-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.helper-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.helper-ruled {
+  background-image: repeating-linear-gradient(to bottom, transparent 0px, transparent 27px, rgba(31,78,140,0.16) 28px);
+}
+.helper-grid {
+  background-image:
+    linear-gradient(to right, rgba(31,78,140,0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(31,78,140,0.12) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.helper-dot {
+  background-image: radial-gradient(rgba(31,78,140,0.28) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.search-highlight-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.search-hit {
+  position: absolute;
+  background: rgba(255, 224, 102, 0.48);
+  border: 1px solid #d49b00;
+}
+.search-hit.active {
+  background: rgba(255, 140, 0, 0.55);
+  border-color: #a62b2b;
+}
+
+.anno-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+}
+.anno-canvas.drawing-active {
+  touch-action: none;
+  cursor: crosshair;
+}
+.anno-canvas.pan-active {
+  cursor: grab;
+}
+.anno-canvas.pan-active:active {
+  cursor: grabbing;
+}
+
+.text-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+.text-layer.selectable {
+  pointer-events: auto;
+  user-select: text;
+}
+.text-layer span {
+  position: absolute;
+  color: transparent;
+  white-space: pre;
+  transform-origin: 0 0;
+}
+
+.page-badge {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  z-index: 6;
+  background: rgba(0,0,0,0.62);
+  color: #fff;
+  font-family: var(--font-sans);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  padding: 2px 6px;
+  pointer-events: none;
+}
+
+/* Split View Divider & Markscheme Pane */
+.split-divider {
+  width: 6px;
+  background: var(--line);
+  cursor: col-resize;
+  display: none;
+  flex-shrink: 0;
+  border-left: 1px solid #ccc;
+  border-right: 1px solid #ccc;
+}
+.split-divider.active { display: block; }
+.split-divider:hover { background: var(--champagne); }
+
+.markscheme-pane {
+  width: 44%;
+  min-width: 240px;
+  display: none;
+  flex-direction: column;
+  background: #cfd1d8;
+  border-left: 1px solid var(--hairline);
+}
+.markscheme-pane.active { display: flex; }
+.ms-toolbar {
+  height: 38px;
+  background: var(--ivory);
+  border-bottom: 1px solid var(--hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.ms-viewport {
+  flex: 1;
+  overflow: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+/* Restore Editable Attachment Banner */
+.restore-banner {
+  display: none;
+  background: #faf6eb;
+  border-bottom: 1px solid var(--champagne);
+  padding: 8px 16px;
+  font-size: 12px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+.restore-banner.active { display: flex; }
+
+/* Floating Bottom Control Bar */
+.floating-bar {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  background: var(--white);
+  border: 1px solid var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.14);
+}
+.dark-chrome .floating-bar {
+  background: #181a20;
+  border-color: var(--champagne);
+  color: #fff;
+}
+.fb-input {
+  width: 42px;
+  height: 26px;
+  text-align: center;
+  border: 1px solid var(--line);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  background: transparent;
+}
+.fb-search-bar {
+  position: absolute;
+  top: 12px;
+  right: 20px;
+  z-index: 35;
+  background: var(--white);
+  border: 1px solid var(--ink);
+  padding: 6px 8px;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.14);
+}
+.fb-search-bar.open { display: flex; }
+
+/* Inline Text Editor Overlay */
+.inline-text-editor {
+  position: absolute;
+  z-index: 25;
+  border: 1px dashed var(--champagne);
+  padding: 4px 6px;
+  outline: none;
+  resize: both;
+  min-width: 110px;
+  min-height: 30px;
+  line-height: 1.3;
+  overflow: hidden;
+}
+
+/* ============================================================================
+   MODALS & TOASTS (Zero native alert/confirm/prompt)
+   ============================================================================ */
+.toast-container {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 4000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 360px;
+}
+.toast {
+  background: var(--ink);
+  color: #fff;
+  border-left: 3px solid var(--champagne);
+  padding: 12px 16px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+}
+.toast.error { border-left-color: var(--danger); }
+.toast.success { border-left-color: var(--success); }
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.58);
+  z-index: 3500;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal-backdrop.open { display: flex; }
+.modal-box {
+  background: var(--white);
+  border: 1px solid var(--ink);
+  width: 100%;
+  max-width: 560px;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 24px;
+  color: var(--ink);
+}
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--hairline);
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+}
+.modal-title {
+  font-family: var(--font-serif);
+  font-size: 26px;
+  margin: 0;
+}
+.kbd-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 18px;
+  font-size: 12px;
+}
+.kbd-row {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--hairline);
+  padding: 5px 0;
+}
+.kbd {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 700;
+  border: 1px solid var(--line);
+  background: var(--ivory);
+  padding: 1px 6px;
+}
+
+/* Studio-only embedding, empty state and responsive controls. */
+[hidden], [inert] .tool-btn { display: none !important; }
+:root { --muted: #626269; }
+.dark-chrome { --muted: #bcbec8; --danger: #ffada4; --success: #8cdab5; }
+.dark-chrome .dropdown-menu, .dark-chrome .fb-search-bar { color: #1d1d1d; --muted: #626269; }
+.dark-chrome .st-btn.active, .dark-chrome .tool-btn.active { color: #1d1d1d; }
+:focus-visible { outline: 2px solid #815c1b !important; outline-offset: 2px; }
+.dark-chrome :focus-visible { outline-color: #dfbc75 !important; }
+.studio-topbar { height: auto; overflow: visible; padding-block: 8px; flex-wrap: wrap; }
+.studio-topbar-group, .prop-group, .restore-banner, .floating-bar { flex-wrap: wrap; }
+.studio-topbar-group { min-width: 0; }
+.studio-doc-title { min-width: 100px; max-width: 100%; }
+.st-btn, .studio-select, .studio-doc-title, .fb-input, .sidebar-tab, .timer-btn { min-height: 44px; font-size: 14px; }
+.st-btn, .studio-select, .sidebar-tab { letter-spacing: normal; text-transform: none; }
+.timer-widget, .ms-toolbar { height: auto; }
+.timer-btn, .tool-btn, .swatch { min-width: 44px; min-height: 44px; flex-shrink: 0; }
+.tool-key, .page-badge, .save-pill, .thumb-footer { font-size: 12px; }
+.tool-key { opacity: 1; }
+.studio-propbar { max-height: 24dvh; overflow: auto; }
+.prop-lbl, .feed-item, .timer-display, .toast, .restore-banner, .dropdown-item strong, .dropdown-item span, .kbd-grid, .kbd { font-size: 14px; }
+.swatch-row { flex-wrap: wrap; }
+.pdf-viewport { min-width: 0; align-items: start; padding: 16px 12px 116px; }
+.pages-container { width: max-content; min-width: 100%; }
+.floating-bar { width: max-content; max-width: calc(100% - 12px); justify-content: center; bottom: 6px; }
+.dropdown-menu[popover] { position: fixed; inset: 68px 12px auto auto; margin: 0; max-width: calc(100% - 24px); max-height: calc(100dvh - 80px); overflow: auto; color: #1d1d1d; }
+.dropdown-menu:popover-open { display: block; }
+.fb-search-bar { max-width: calc(100% - 16px); right: 8px; flex-wrap: wrap; }
+.markscheme-pane { min-width: 0; }
+.ms-toolbar { flex-wrap: wrap; padding-block: 4px; }
+.ms-viewport { align-items: start; }
+.thumb-item { width: 100%; text-align: left; }
+.feed-item button { min-height: 44px; padding: 0 8px; text-align: left; }
+.text-layer ::selection { background: #7198e380; }
+.studio-empty { flex: 1; display: grid; place-items: center; text-align: center; padding: 16px; background: #e9e7e2; }
+.studio-empty-card { background: #fff; border: 1px solid #c8bdab; padding: clamp(18px, 5vw, 56px); width: min(100%, 480px); color: #1d1d1d; }
+.studio-empty-card h1 { font: 500 clamp(34px, 6vw, 52px)/1 var(--font-serif); margin: 0 0 12px; }
+.studio-empty-card p { margin: 0 0 18px; }
+.studio-empty-card svg { display: block; margin: 0 auto 18px; color: #815c1b; }
+.studio-empty.drag-over .studio-empty-card { outline: 2px dashed #815c1b; }
+.studio-view:not(.has-document) :is(.studio-propbar,.studio-body,.doc-controls,.studio-doc-title,.studio-status,.save-pill) { display: none; }
+.studio-view[aria-busy=true] { cursor: progress; }
+#shortcutsModal { border: 1px solid var(--ink); padding: 0; width: min(560px, calc(100% - 24px)); }
+#shortcutsModal::backdrop { background: #1d1d1d99; }
+.page-render-error { position: absolute; inset: 10px auto auto 10px; background: white; padding: 10px; color: #8c3a32; }
+@media (max-width: 900px) {
+  .studio-sidebar { position: absolute; left: 48px; top: 0; bottom: 0; z-index: 40; width: min(260px, calc(100% - 48px)); box-shadow: 4px 0 18px #0003; }
+  .studio-topbar-group.doc-controls { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding: 3px; }
+  .studio-topbar-group.doc-controls > * { flex-shrink: 0; }
+  .doc-controls .dropdown-wrap, .doc-controls #sidebarToggleBtn { order: -1; }
+  .studio-stage-wrap.split-active { flex-direction: column; }
+  .split-active .markscheme-pane { width: 100% !important; flex: 1; min-height: 0; }
+  .split-active .pdf-viewport { min-height: 0; }
+  .split-active .floating-bar { bottom: auto; top: 2px; }
+  .split-divider.active { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+
+.reference-page { flex: none; background: #fff; box-shadow: 0 2px 10px #0003; }
+
+</style>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
-  <script defer src="pdf-studio.js"></script>
 </head>
 <body>
 <input type="file" id="globalPdfInput" accept="application/pdf,.pdf" style="display:none" />
@@ -256,5 +1141,1508 @@
   </div>
 </dialog>
 <div class="toast-container" id="toastContainer" role="status" aria-live="polite"></div>
-<script defer src="/__figma__/make_community_banner_v1.js"></script></body>
+<script>
+'use strict';
+const COLOR_SWATCHES = [
+  '#1d1d1d', '#1f4e8c', '#a62b2b', '#1f6e52', '#B89B5E',
+  '#ffe066', '#9ef0c0', '#ffb3c6', '#99d6ff', '#ffffff'
+];
+
+const IB_STAMPS = ['✓', '✗', '?', 'M1', 'A1', 'R1', 'AG', 'ECF', 'BOD', '[+1]', '[+2]', '[0]'];
+
+/* ============================================================================
+   2. TOASTS & UTILITIES
+   ============================================================================ */
+function toast(msg, type = 'info') {
+  const wrap = document.getElementById('toastContainer');
+  const el = document.createElement('div');
+  el.className = 'toast ' + (type === 'error' ? 'error' : type === 'success' ? 'success' : '');
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 3400);
+}
+
+function uid() {
+  return 'a_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+}
+function formatTime(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  return [h, m, r].map(v => String(v).padStart(2, '0')).join(':');
+}
+
+function escapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+const Studio = {
+  title: 'Untitled Paper',
+  status: 'IN PROGRESS',
+  originalBytes: null, // Uint8Array (never detached!)
+  pdfjsDoc: null,
+  pagesMeta: [], // [{ sourceIndex: number|null, blankType: 'plain'|'ruled'|'grid'|null, rotation: 0|90|180|270, wPt, hPt }]
+  annotations: {}, // pageId -> array of annotation objects
+  bookmarks: [], // [{ id, label, pageIdx }]
+  currentPage: 0,
+  zoom: 1.0,
+  viewMode: 'continuous', // 'continuous' | 'spread'
+  paperHelper: 'none',
+  nightFilter: false,
+  darkChrome: false,
+  sidebarTab: 'thumbs',
+
+  // Active Tool
+  tool: 'pen',
+  color: '#1d1d1d',
+  size: 2.5,
+  opacity: 1.0,
+  fontFamily: 'Montserrat',
+  fontSize: 16,
+  fontBold: false,
+  fontItalic: false,
+  textBg: 'transparent',
+  textBorder: false,
+  shapeType: 'line',
+  stampText: '✓',
+
+  // Selection & History
+  selectedId: null,
+  history: [],
+  future: [],
+  pendingAttachment: null,
+
+  // Timer
+  timerSeconds: 5400,
+  timerInitial: 5400,
+  timerRunning: false,
+  timerInterval: null,
+
+  // Search
+  searchHits: [],
+  searchIndex: -1,
+  textCache: {}
+};
+
+const MsState = { pdfjsDoc: null, zoom: 0.9, active: false };
+
+function computeIbTally(proj) {
+  let total = 0, checks = 0, crosses = 0;
+  Object.values(proj.annotations || {}).forEach(arr => {
+    (arr || []).forEach(a => {
+      if (a.type === 'stamp') {
+        const t = String(a.text || '').trim();
+        if (t === '✓') checks++;
+        else if (t === '✗') crosses++;
+        else if (/^([MAR])(\d+)$/i.test(t)) total += parseInt(t.slice(1), 10);
+        else if (/^\[\+(\d+)\]$/.test(t)) total += parseInt(t.match(/\d+/)[0], 10);
+      }
+    });
+  });
+  return { total, checks, crosses };
+}
+
+function snapshotHistory() {
+  const snap = JSON.stringify({ pagesMeta: Studio.pagesMeta, annotations: Studio.annotations, bookmarks: Studio.bookmarks });
+  Studio.history.push(snap);
+  if (Studio.history.length > 60) Studio.history.shift();
+  Studio.future = [];
+  updateUndoRedoUI();
+}
+
+function undo() {
+  if (!Studio.history.length) return;
+  Studio.future.push(JSON.stringify({ pagesMeta: Studio.pagesMeta, annotations: Studio.annotations, bookmarks: Studio.bookmarks }));
+  const prev = JSON.parse(Studio.history.pop());
+  Studio.pagesMeta = prev.pagesMeta;
+  Studio.annotations = prev.annotations;
+  Studio.bookmarks = prev.bookmarks;
+  Studio.selectedId = null;
+  updateUndoRedoUI();
+  renderAllPages();
+  renderSidebar();
+  markChanged();
+}
+
+function redo() {
+  if (!Studio.future.length) return;
+  Studio.history.push(JSON.stringify({ pagesMeta: Studio.pagesMeta, annotations: Studio.annotations, bookmarks: Studio.bookmarks }));
+  const next = JSON.parse(Studio.future.pop());
+  Studio.pagesMeta = next.pagesMeta;
+  Studio.annotations = next.annotations;
+  Studio.bookmarks = next.bookmarks;
+  Studio.selectedId = null;
+  updateUndoRedoUI();
+  renderAllPages();
+  renderSidebar();
+  markChanged();
+}
+
+function updateUndoRedoUI() {
+  document.getElementById('undoBtn').disabled = !Studio.history.length;
+  document.getElementById('redoBtn').disabled = !Studio.future.length;
+  document.getElementById('undoCount').textContent = Studio.history.length;
+  document.getElementById('redoCount').textContent = Studio.future.length;
+}
+/* ============================================================================
+   7. PAGE RENDERING, ANNOTATION OVERLAY & COORDINATE SYSTEM
+   ============================================================================ */
+let pageObserver = null;
+
+async function renderAllPages() {
+  const container = document.getElementById('pagesContainer');
+  container.replaceChildren();
+  Studio.currentPage = Math.max(0, Math.min(Studio.currentPage, Studio.pagesMeta.length - 1));
+  document.getElementById('pageJumpInput').value = Studio.currentPage + 1;
+  document.getElementById('totalPagesLabel').textContent = Studio.pagesMeta.length;
+  document.getElementById('zoomLabel').textContent = Math.round(Studio.zoom * 100) + '%';
+  document.getElementById('pdfViewport').classList.toggle('spread-mode', Studio.viewMode === 'spread');
+
+  if (pageObserver) pageObserver.disconnect();
+  pageObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const idx = parseInt(entry.target.dataset.pageIdx, 10);
+        pageObserver.unobserve(entry.target);
+        renderPageContent(idx, entry.target).catch(error => showPageError(entry.target, error));
+      }
+    });
+  }, { root: document.getElementById('pdfViewport'), rootMargin: '200px 0px' });
+
+  for (let i = 0; i < Studio.pagesMeta.length; i++) {
+    const meta = Studio.pagesMeta[i];
+    const isRot90 = (meta.rotation % 180) !== 0;
+    const displayW = Math.round((isRot90 ? meta.hPt : meta.wPt) * Studio.zoom);
+    const displayH = Math.round((isRot90 ? meta.wPt : meta.hPt) * Studio.zoom);
+
+    const shell = document.createElement('div');
+    shell.className = 'pdf-page-shell' + (Studio.nightFilter ? ' night-filter' : '');
+    shell.style.width = displayW + 'px';
+    shell.style.height = displayH + 'px';
+    shell.dataset.pageIdx = i;
+    shell.dataset.pageId = meta.pageId;
+
+    shell.innerHTML = `
+      <canvas class="base-pdf-canvas"></canvas>
+      <div class="helper-overlay ${getHelperClass()}"></div>
+      <div class="search-highlight-layer"></div>
+      <canvas class="anno-canvas"></canvas>
+      <div class="text-layer ${Studio.tool === 'textselect' ? 'selectable' : ''}"></div>
+      <div class="page-badge">P.${i + 1}</div>
+    `;
+
+    container.appendChild(shell);
+    setupAnnotationCanvasEvents(shell, i);
+    shell.tabIndex = 0;
+    shell.setAttribute('aria-label', `Page ${i + 1}. Use the selected annotation tool, or press Enter to place text, a note, or a stamp at the center.`);
+    shell.addEventListener('keydown', event => {
+      if (event.target !== shell || event.key !== 'Enter' || !['text','stamp','note'].includes(Studio.tool)) return;
+      event.preventDefault();
+      const box = shell.getBoundingClientRect();
+      shell.querySelector('.anno-canvas').dispatchEvent(new PointerEvent('pointerdown', { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2, button: 0 }));
+    });
+    pageObserver.observe(shell);
+  }
+  syncToolControls();
+  positionPage(Studio.currentPage, 'instant');
+}
+
+function getHelperClass() {
+  if (Studio.paperHelper === 'ruled') return 'helper-ruled';
+  if (Studio.paperHelper === 'grid') return 'helper-grid';
+  if (Studio.paperHelper === 'dot') return 'helper-dot';
+  return '';
+}
+
+async function renderPageContent(idx, shell) {
+  if (shell.renderTask) return shell.renderTask;
+  shell.renderTask = paintPage(idx, shell);
+  return shell.renderTask;
+}
+
+async function paintPage(idx, shell) {
+  const meta = Studio.pagesMeta[idx];
+  if (!meta) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const w = parseInt(shell.style.width, 10);
+  const h = parseInt(shell.style.height, 10);
+
+  const baseCanvas = shell.querySelector('.base-pdf-canvas');
+  baseCanvas.width = Math.round(w * dpr);
+  baseCanvas.height = Math.round(h * dpr);
+  const ctx = baseCanvas.getContext('2d');
+
+  if (meta.sourceIndex !== null && Studio.pdfjsDoc) {
+    const page = await Studio.pdfjsDoc.getPage(meta.sourceIndex + 1);
+    const vp = page.getViewport({ scale: Studio.zoom * dpr, rotation: meta.rotation });
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+
+    if (!shell.isConnected) return;
+    const textLayer = shell.querySelector('.text-layer');
+    const textViewport = page.getViewport({ scale: w / vp.width * Studio.zoom * dpr, rotation: meta.rotation });
+    textLayer.style.setProperty('--scale-factor', textViewport.scale);
+    Studio.textCache[meta.sourceIndex] ??= page.getTextContent();
+    await new window.pdfjsLib.TextLayer({ textContentSource: await Studio.textCache[meta.sourceIndex], container: textLayer, viewport: textViewport }).render();
+  } else {
+    // Blank / Ruled / Grid added page
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, baseCanvas.width, baseCanvas.height);
+    if (meta.blankType === 'ruled') {
+      ctx.strokeStyle = 'rgba(31,78,140,0.18)';
+      ctx.lineWidth = 1;
+      for (let y = 36 * dpr; y < baseCanvas.height; y += 28 * Studio.zoom * dpr) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(baseCanvas.width, y); ctx.stroke();
+      }
+    } else if (meta.blankType === 'grid') {
+      ctx.strokeStyle = 'rgba(31,78,140,0.14)';
+      ctx.lineWidth = 1;
+      const step = 24 * Studio.zoom * dpr;
+      for (let x = 0; x < baseCanvas.width; x += step) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, baseCanvas.height); ctx.stroke();
+      }
+      for (let y = 0; y < baseCanvas.height; y += step) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(baseCanvas.width, y); ctx.stroke();
+      }
+    }
+  }
+
+  if (shell.isConnected) redrawAnnoCanvas(idx);
+}
+
+function redrawAnnoCanvas(idx, previewAnno = null) {
+  const shell = document.querySelector(`.pdf-page-shell[data-page-idx="${idx}"]`);
+  if (!shell) return;
+  const meta = Studio.pagesMeta[idx];
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const w = parseInt(shell.style.width, 10);
+  const h = parseInt(shell.style.height, 10);
+  const canvas = shell.querySelector('.anno-canvas');
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const list = [...(Studio.annotations[meta.pageId] || [])];
+  if (previewAnno) list.push(previewAnno);
+
+  list.forEach(a => drawRotatedAnnotation(ctx, a, meta.rotation, canvas.width, canvas.height, dpr * Studio.zoom, a.id === Studio.selectedId));
+}
+
+function drawAnnotationOnCtx(ctx, a, W, H, scale, isSelected = false) {
+  ctx.save();
+  ctx.globalAlpha = a.opacity ?? 1;
+
+  if (a.type === 'pen' || a.type === 'highlighter') {
+    if (!a.points || a.points.length < 2) { ctx.restore(); return; }
+    if (a.type === 'highlighter') ctx.globalCompositeOperation = 'multiply';
+    ctx.strokeStyle = a.color || '#1d1d1d';
+    ctx.lineWidth = Math.max(1, (a.size || 2.5) * scale);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(a.points[0].x * W, a.points[0].y * H);
+    for (let i = 1; i < a.points.length - 1; i++) {
+      const mx = (a.points[i].x + a.points[i + 1].x) * 0.5 * W;
+      const my = (a.points[i].y + a.points[i + 1].y) * 0.5 * H;
+      ctx.quadraticCurveTo(a.points[i].x * W, a.points[i].y * H, mx, my);
+    }
+    const last = a.points[a.points.length - 1];
+    ctx.lineTo(last.x * W, last.y * H);
+    ctx.stroke();
+  } else if (a.type === 'shape' || a.type === 'whiteout') {
+    const x1 = a.x1 * W, y1 = a.y1 * H, x2 = a.x2 * W, y2 = a.y2 * H;
+    const rx = Math.min(x1, x2), ry = Math.min(y1, y2), rw = Math.abs(x2 - x1), rh = Math.abs(y2 - y1);
+    if (a.type === 'whiteout') {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(rx, ry, rw, rh);
+    } else {
+      ctx.strokeStyle = a.color || '#1d1d1d';
+      ctx.fillStyle = a.color || '#1d1d1d';
+      ctx.lineWidth = Math.max(1, (a.size || 2) * scale);
+      if (a.shapeType === 'rect') ctx.strokeRect(rx, ry, rw, rh);
+      else if (a.shapeType === 'filledRect') { ctx.globalAlpha = 0.25; ctx.fillRect(rx, ry, rw, rh); ctx.globalAlpha = a.opacity ?? 1; ctx.strokeRect(rx, ry, rw, rh); }
+      else if (a.shapeType === 'ellipse') { ctx.beginPath(); ctx.ellipse(rx + rw/2, ry + rh/2, rw/2, rh/2, 0, 0, Math.PI*2); ctx.stroke(); }
+      else if (a.shapeType === 'triangle') { ctx.beginPath(); ctx.moveTo(rx + rw/2, ry); ctx.lineTo(rx + rw, ry + rh); ctx.lineTo(rx, ry + rh); ctx.closePath(); ctx.stroke(); }
+      else if (a.shapeType === 'axes') {
+        ctx.beginPath(); ctx.moveTo(rx, ry + rh); ctx.lineTo(rx, ry); ctx.moveTo(rx, ry + rh); ctx.lineTo(rx + rw, ry + rh); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        if (a.shapeType === 'arrow' || a.shapeType === 'doubleArrow') {
+          const ang = Math.atan2(y2 - y1, x2 - x1), hl = 10 * scale;
+          ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - hl * Math.cos(ang - 0.4), y2 - hl * Math.sin(ang - 0.4));
+          ctx.moveTo(x2, y2); ctx.lineTo(x2 - hl * Math.cos(ang + 0.4), y2 - hl * Math.sin(ang + 0.4)); ctx.stroke();
+        }
+      }
+    }
+  } else if (a.type === 'text') {
+    const x = a.x * W, y = a.y * H;
+    const fSize = Math.max(8, (a.fontSize || 16) * scale);
+    ctx.font = `${a.fontItalic ? 'italic ' : ''}${a.fontBold ? 'bold ' : ''}${fSize}px ${a.fontFamily || 'Montserrat'}, sans-serif`;
+    const lines = String(a.text || '').split('\n');
+    const pad = 4 * scale;
+    const maxW = Math.max(...lines.map(l => ctx.measureText(l).width), 24 * scale);
+    const totalH = lines.length * fSize * 1.28;
+    if (a.textBg && a.textBg !== 'transparent') {
+      ctx.fillStyle = a.textBg;
+      ctx.fillRect(x - pad, y - pad, maxW + pad * 2, totalH + pad * 2);
+    }
+    if (a.textBorder) {
+      ctx.strokeStyle = a.color || '#1d1d1d';
+      ctx.lineWidth = Math.max(1, scale);
+      ctx.strokeRect(x - pad, y - pad, maxW + pad * 2, totalH + pad * 2);
+    }
+    ctx.fillStyle = a.color || '#1d1d1d';
+    ctx.textBaseline = 'top';
+    lines.forEach((l, li) => ctx.fillText(l, x, y + li * fSize * 1.28));
+  } else if (a.type === 'stamp') {
+    const x = a.x * W, y = a.y * H;
+    const fSize = 20 * scale;
+    ctx.font = `700 ${fSize}px Montserrat, sans-serif`;
+    const tw = ctx.measureText(a.text).width;
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.fillRect(x - 6 * scale, y - 4 * scale, tw + 12 * scale, fSize + 8 * scale);
+    ctx.strokeStyle = a.color || '#a62b2b';
+    ctx.lineWidth = 1.5 * scale;
+    ctx.strokeRect(x - 6 * scale, y - 4 * scale, tw + 12 * scale, fSize + 8 * scale);
+    ctx.fillStyle = a.color || '#a62b2b';
+    ctx.textBaseline = 'top';
+    ctx.fillText(a.text, x, y);
+  } else if (a.type === 'note') {
+    const x = a.x * W, y = a.y * H, s = 22 * scale;
+    ctx.fillStyle = a.color || '#B89B5E';
+    ctx.fillRect(x, y, s, s);
+    ctx.strokeStyle = '#1d1d1d';
+    ctx.lineWidth = 1 * scale;
+    ctx.strokeRect(x, y, s, s);
+    ctx.fillStyle = '#fff';
+    ctx.font = `700 ${11 * scale}px Montserrat, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(a.num || '★'), x + s / 2, y + s / 2);
+  } else if (a.type === 'image' && a.dataUrl) {
+    const img = getImageCached(a.dataUrl);
+    if (img.complete && img.naturalWidth) ctx.drawImage(img, a.x * W, a.y * H, a.w * W, a.h * H);
+  }
+
+  if (isSelected) {
+    const b = getAnnoBounds(a);
+    ctx.strokeStyle = '#B89B5E';
+    ctx.setLineDash([4 * scale, 3 * scale]);
+    ctx.lineWidth = 1.5 * scale;
+    ctx.strokeRect(b.x * W - 4, b.y * H - 4, b.w * W + 8, b.h * H + 8);
+  }
+  ctx.restore();
+}
+
+const imgCache = new Map();
+function getImageCached(url) {
+  if (!imgCache.has(url)) { const im = new Image(); im.src = url; imgCache.set(url, im); }
+  return imgCache.get(url);
+}
+
+function getAnnoBounds(a) {
+  if (a.type === 'pen' || a.type === 'highlighter') {
+    let minX = 1, minY = 1, maxX = 0, maxY = 0;
+    for (const point of a.points) {
+      minX = Math.min(minX, point.x); minY = Math.min(minY, point.y);
+      maxX = Math.max(maxX, point.x); maxY = Math.max(maxY, point.y);
+    }
+    return { x: minX, y: minY, w: Math.max(0.02, maxX - minX), h: Math.max(0.02, maxY - minY) };
+  }
+  if (a.type === 'shape' || a.type === 'whiteout') {
+    return { x: Math.min(a.x1, a.x2), y: Math.min(a.y1, a.y2), w: Math.max(0.02, Math.abs(a.x2 - a.x1)), h: Math.max(0.02, Math.abs(a.y2 - a.y1)) };
+  }
+  return { x: a.x || 0, y: a.y || 0, w: a.w || 0.08, h: a.h || 0.04 };
+}
+
+function setupAnnotationCanvasEvents(shell, idx) {
+  const canvas = shell.querySelector('.anno-canvas');
+  let drawing = null;
+  let dragging = false;
+  let dragStart = null;
+
+  const getNormPt = (e) => {
+    const r = canvas.getBoundingClientRect();
+    return {
+      x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
+      y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)),
+      p: e.pressure || 0.5
+    };
+  };
+
+  canvas.addEventListener('pointerdown', (e) => {
+    const meta = Studio.pagesMeta[idx];
+    if (!meta || e.button !== 0 || busy) return;
+    setCurrentPage(idx);
+    const pt = getNormPt(e);
+
+    if (Studio.tool === 'pan') {
+      dragging = true;
+      const vp = document.getElementById('pdfViewport');
+      dragStart = { x: e.clientX, y: e.clientY, sl: vp.scrollLeft, st: vp.scrollTop };
+      canvas.setPointerCapture(e.pointerId);
+      return;
+    }
+
+    if (Studio.tool === 'select') {
+      const list = Studio.annotations[meta.pageId] || [];
+      const hit = [...list].reverse().find(a => {
+        return hitAnnotation(a, meta.rotation, pt);
+      });
+      Studio.selectedId = hit ? hit.id : null;
+      redrawAnnoCanvas(idx);
+      renderPropBar();
+      return;
+    }
+
+    if (Studio.tool === 'eraser') {
+      const list = Studio.annotations[meta.pageId] || [];
+      const next = list.filter(a => {
+        return !hitAnnotation(a, meta.rotation, pt);
+      });
+      if (next.length !== list.length) {
+        snapshotHistory();
+        Studio.annotations[meta.pageId] = next;
+        Studio.selectedId = null;
+        redrawAnnoCanvas(idx);
+        renderPropBar();
+        renderSidebar();
+        markChanged();
+      }
+      return;
+    }
+
+    if (Studio.tool === 'text') {
+      spawnInlineTextEditor(shell, idx, pt.x, pt.y);
+      return;
+    }
+
+    if (Studio.tool === 'stamp') {
+      snapshotHistory();
+      if (!Studio.annotations[meta.pageId]) Studio.annotations[meta.pageId] = [];
+      Studio.annotations[meta.pageId].push({
+        id: uid(), type: 'stamp', rotation: meta.rotation, x: pt.x, y: pt.y, text: Studio.stampText, color: Studio.color, opacity: Studio.opacity
+      });
+      redrawAnnoCanvas(idx);
+      renderSidebar();
+      markChanged();
+      return;
+    }
+
+    if (Studio.tool === 'note') {
+      const comment = prompt('Sticky note text:');
+      if (!comment?.trim()) return;
+      snapshotHistory();
+      if (!Studio.annotations[meta.pageId]) Studio.annotations[meta.pageId] = [];
+      const num = Studio.annotations[meta.pageId].filter(a => a.type === 'note').length + 1;
+      Studio.annotations[meta.pageId].push({
+        id: uid(), type: 'note', rotation: meta.rotation, x: pt.x, y: pt.y, num, text: comment.trim(), color: '#B89B5E', opacity: 1
+      });
+      redrawAnnoCanvas(idx);
+      renderSidebar();
+      markChanged();
+      toast('Sticky note added to the Marks panel.');
+      return;
+    }
+
+    // Freehand / Highlighter / Shape / Whiteout
+    canvas.setPointerCapture(e.pointerId);
+    if (Studio.tool === 'pen' || Studio.tool === 'highlighter') {
+      drawing = {
+        id: uid(),
+        type: Studio.tool,
+        rotation: meta.rotation,
+        color: Studio.tool === 'highlighter' ? (Studio.color === '#1d1d1d' ? '#ffe066' : Studio.color) : Studio.color,
+        size: Studio.tool === 'highlighter' ? Math.max(14, Studio.size * 3.5) : Studio.size,
+        opacity: Studio.tool === 'highlighter' ? Math.min(0.45, Studio.opacity) : Studio.opacity,
+        points: [pt]
+      };
+    } else if (Studio.tool === 'shape' || Studio.tool === 'whiteout') {
+      drawing = {
+        id: uid(),
+        type: Studio.tool,
+        rotation: meta.rotation,
+        shapeType: Studio.shapeType,
+        color: Studio.color,
+        size: Studio.size,
+        opacity: Studio.opacity,
+        x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y
+      };
+    }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (dragging && dragStart) {
+      const vp = document.getElementById('pdfViewport');
+      vp.scrollLeft = dragStart.sl - (e.clientX - dragStart.x);
+      vp.scrollTop = dragStart.st - (e.clientY - dragStart.y);
+      return;
+    }
+    if (!drawing) return;
+    const pt = getNormPt(e);
+    if (drawing.type === 'pen' || drawing.type === 'highlighter') {
+      if (e.shiftKey) drawing.points = [drawing.points[0], pt];
+      else drawing.points.push(pt);
+    } else {
+      drawing.x2 = pt.x;
+      drawing.y2 = pt.y;
+    }
+    redrawAnnoCanvas(idx, drawing);
+  });
+
+  canvas.addEventListener('pointercancel', () => { drawing = null; dragging = false; redrawAnnoCanvas(idx); });
+  canvas.addEventListener('pointerup', () => {
+    if (dragging) { dragging = false; return; }
+    if (!drawing) return;
+    const meta = Studio.pagesMeta[idx];
+    snapshotHistory();
+    if (!Studio.annotations[meta.pageId]) Studio.annotations[meta.pageId] = [];
+    if (drawing.points?.length === 1) drawing.points.push({ ...drawing.points[0], x: drawing.points[0].x + 0.0001 });
+    Studio.annotations[meta.pageId].push(drawing);
+    drawing = null;
+    redrawAnnoCanvas(idx);
+    renderSidebar();
+    markChanged();
+  });
+}
+
+function spawnInlineTextEditor(shell, idx, nx, ny) {
+  const ta = document.createElement('textarea');
+  ta.className = 'inline-text-editor';
+  ta.style.left = (nx * 100) + '%';
+  ta.style.top = (ny * 100) + '%';
+  ta.style.fontFamily = Studio.fontFamily;
+  ta.style.fontSize = Math.round(Studio.fontSize * Studio.zoom) + 'px';
+  ta.style.color = Studio.color;
+  ta.style.background = Studio.textBg === 'transparent' ? 'rgba(255,255,255,0.85)' : Studio.textBg;
+  ta.placeholder = 'Type text…';
+  ta.setAttribute('aria-label', 'Annotation text');
+  ta.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { event.stopPropagation(); ta.value = ''; ta.blur(); }
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) ta.blur();
+  });
+  shell.appendChild(ta);
+  ta.focus();
+  ta.addEventListener('blur', () => {
+    const val = ta.value.trim();
+    ta.remove();
+    if (!val) return;
+    const meta = Studio.pagesMeta[idx];
+    snapshotHistory();
+    if (!Studio.annotations[meta.pageId]) Studio.annotations[meta.pageId] = [];
+    Studio.annotations[meta.pageId].push({
+      id: uid(), type: 'text', rotation: meta.rotation, x: nx, y: ny, text: val,
+      fontFamily: Studio.fontFamily, fontSize: Studio.fontSize,
+      fontBold: Studio.fontBold, fontItalic: Studio.fontItalic,
+      color: Studio.color, textBg: Studio.textBg, textBorder: Studio.textBorder, opacity: Studio.opacity
+    });
+    redrawAnnoCanvas(idx);
+    renderSidebar();
+    markChanged();
+  });
+}
+
+/* ============================================================================
+   8. TOOL PROPERTIES BAR, SIDEBAR, PAGES, MARKS & BOOKMARKS
+   ============================================================================ */
+function setTool(t) {
+  Studio.tool = t;
+  syncToolControls();
+  renderPropBar();
+}
+function syncToolControls() {
+  const t = Studio.tool;
+  document.querySelectorAll('#toolRail .tool-btn:not([data-tool="image"])').forEach(b => {
+    b.classList.toggle('active', b.dataset.tool === t);
+    b.setAttribute('aria-pressed', String(b.dataset.tool === t));
+  });
+  document.querySelectorAll('.anno-canvas').forEach(c => {
+    c.classList.toggle('drawing-active', ['pen','highlighter','shape','whiteout','eraser','text','stamp','note'].includes(t));
+    c.classList.toggle('pan-active', t === 'pan');
+  });
+  document.querySelectorAll('.text-layer').forEach(tl => tl.classList.toggle('selectable', t === 'textselect'));
+}
+
+function renderPropBar() {
+  const bar = document.getElementById('studioPropbar');
+  const swatches = COLOR_SWATCHES.map(c =>
+    `<button class="swatch ${Studio.color === c ? 'active' : ''}" aria-label="Color ${c}" aria-pressed="${Studio.color === c}" style="background:${c};" onclick="Studio.color='${c}';renderPropBar();"></button>`
+  ).join('');
+
+  let extra = '';
+  if (Studio.tool === 'shape') {
+    extra = `<div class="prop-group"><span class="prop-lbl">Shape</span>
+      <select class="studio-select" style="height:24px;" aria-label="Shape type" onchange="Studio.shapeType=this.value">
+        <option value="line" ${Studio.shapeType==='line'?'selected':''}>Line</option>
+        <option value="arrow" ${Studio.shapeType==='arrow'?'selected':''}>Arrow</option>
+        <option value="rect" ${Studio.shapeType==='rect'?'selected':''}>Rectangle</option>
+        <option value="filledRect" ${Studio.shapeType==='filledRect'?'selected':''}>Filled Rect</option>
+        <option value="ellipse" ${Studio.shapeType==='ellipse'?'selected':''}>Ellipse</option>
+        <option value="triangle" ${Studio.shapeType==='triangle'?'selected':''}>Triangle</option>
+        <option value="axes" ${Studio.shapeType==='axes'?'selected':''}>X-Y Axes</option>
+      </select></div>`;
+  } else if (Studio.tool === 'stamp') {
+    extra = `<div class="prop-group"><span class="prop-lbl">IB Stamp</span>
+      ${IB_STAMPS.map(s => `<button class="st-btn ${Studio.stampText===s?'active':''}" style="height:24px;padding:0 6px;" onclick="Studio.stampText='${s}';renderPropBar();">${s}</button>`).join('')}
+      <input type="text" aria-label="Custom stamp" placeholder="5/7" style="width:46px;height:24px;border:1px solid var(--line);text-align:center;" onchange="if(this.value)Studio.stampText=this.value;" />
+    </div>`;
+  } else if (Studio.tool === 'text') {
+    extra = `<div class="prop-group"><span class="prop-lbl">Font</span>
+      <select class="studio-select" style="height:24px;" aria-label="Text font" onchange="Studio.fontFamily=this.value">
+        <option value="Montserrat" ${Studio.fontFamily === 'Montserrat' ? 'selected' : ''}>Montserrat</option>
+        <option value="Cormorant Garamond" ${Studio.fontFamily === 'Cormorant Garamond' ? 'selected' : ''}>Cormorant</option>
+        <option value="monospace" ${Studio.fontFamily === 'monospace' ? 'selected' : ''}>Monospace</option>
+      </select>
+      <input type="number" aria-label="Font size" min="8" max="64" value="${Studio.fontSize}" style="width:46px;height:24px;border:1px solid var(--line);text-align:center;" onchange="Studio.fontSize=parseInt(this.value,10)||16;" />
+    </div>`;
+  }
+
+  bar.innerHTML = `
+    <div class="prop-group"><span class="prop-lbl">Color</span><div class="swatch-row">${swatches}
+      <input aria-label="Custom color" type="color" value="${Studio.color}" style="width:20px;height:20px;padding:0;border:1px solid var(--line);" onchange="Studio.color=this.value;renderPropBar();" />
+    </div></div>
+    <div class="prop-group"><span class="prop-lbl">Size</span>
+      <input type="range" aria-label="Stroke size" min="1" max="24" step="0.5" value="${Studio.size}" style="width:80px;" oninput="Studio.size=parseFloat(this.value);document.getElementById('sizeVal').textContent=this.value;" />
+      <span id="sizeVal" style="min-width:22px;">${Studio.size}</span>
+    </div>
+    <div class="prop-group"><span class="prop-lbl">Opacity</span>
+      <input type="range" aria-label="Annotation opacity" min="0.1" max="1" step="0.05" value="${Studio.opacity}" style="width:70px;" oninput="Studio.opacity=parseFloat(this.value);" />
+    </div>
+    ${extra}
+    ${Studio.selectedId ? `<div class="prop-group"><button class="st-btn" style="height:24px;color:var(--danger);" onclick="deleteSelectedAnnotation()">Delete Selected</button></div>` : ''}
+  `;
+}
+
+function deleteSelectedAnnotation() {
+  if (!Studio.selectedId) return;
+  const meta = Studio.pagesMeta[Studio.currentPage];
+  if (!meta) return;
+  snapshotHistory();
+  Studio.annotations[meta.pageId] = (Studio.annotations[meta.pageId] || []).filter(a => a.id !== Studio.selectedId);
+  Studio.selectedId = null;
+  redrawAnnoCanvas(Studio.currentPage);
+  renderPropBar();
+  markChanged();
+}
+
+function setSidebarTab(tab) {
+  Studio.sidebarTab = tab;
+  document.querySelectorAll('.sidebar-tab').forEach(b => {
+    b.classList.toggle('active', b.dataset.stab === tab);
+    b.setAttribute('aria-pressed', String(b.dataset.stab === tab));
+  });
+  document.getElementById('sidebarThumbsActions').style.display = tab === 'thumbs' ? 'grid' : 'none';
+  renderSidebar();
+}
+
+function renderSidebar() {
+  const box = document.getElementById('sidebarContent');
+  if (Studio.sidebarTab === 'thumbs') {
+    box.innerHTML = Studio.pagesMeta.map((m, i) => {
+      const cnt = (Studio.annotations[m.pageId] || []).length;
+      return `
+        <button class="thumb-item ${i === Studio.currentPage ? 'active' : ''}" onclick="goToPage(${i})">
+          <div style="height:82px;background:#fff;border:1px solid var(--hairline);display:flex;align-items:center;justify-content:center;font-family:var(--font-serif);font-size:20px;color:#999;">Page ${i + 1}</div>
+          <div class="thumb-footer">
+            <span>P.${i + 1}${m.blankType ? ' (' + escapeHtml(m.blankType) + ')' : ''}</span>
+            <span style="color:var(--champagne);">${cnt} annos</span>
+          </div>
+        </button>`;
+    }).join('');
+  } else if (Studio.sidebarTab === 'notes') {
+    const tally = computeIbTally(Studio);
+    let items = [];
+    Studio.pagesMeta.forEach((m, i) => {
+      (Studio.annotations[m.pageId] || []).forEach(a => {
+        if (['note','text','stamp'].includes(a.type)) items.push({ ...a, pageIdx: i });
+      });
+    });
+    box.innerHTML = `
+      <div class="tally-card">
+        <div class="resume-label">IB Score Auto-Tally</div>
+        <div class="tally-score">${tally.total} pts</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px;">✓ ${tally.checks} ticks &bull; ✗ ${tally.crosses} crosses</div>
+      </div>
+      ${items.length ? items.map(it => `
+        <div class="feed-item"><button onclick="goToPage(${it.pageIdx})">
+          <div style="font-size:9px;font-weight:700;color:var(--champagne);text-transform:uppercase;">${it.type} • Page ${it.pageIdx + 1}</div>
+          <div style="margin-top:2px;">${escapeHtml(it.text || '')}</div>
+        </button></div>`).join('') : '<div style="font-size:12px;color:var(--muted);padding:12px 0;">No notes, text boxes, or IB stamps yet.</div>'}`;
+  } else {
+    box.innerHTML = `
+      <button class="st-btn" data-add-bookmark style="width:100%;margin-bottom:10px;" onclick="addBookmark()">+ Bookmark Page ${Studio.currentPage + 1}</button>
+      ${Studio.bookmarks.map(b => `
+        <div class="feed-item" style="display:flex;justify-content:space-between;align-items:center;" ><button onclick="goToPage(${b.pageIdx})"><strong>${escapeHtml(b.label)}</strong><div style="font-size:10px;color:var(--muted);">Page ${b.pageIdx + 1}</div></button>
+          <button aria-label="Remove bookmark" style="color:var(--danger);" onclick="event.stopPropagation();removeBookmark('${b.id}')">&times;</button>
+        </div>`).join('') || '<div style="font-size:12px;color:var(--muted);">No bookmarks yet.</div>'}`;
+  }
+}
+
+function addBookmark() {
+  snapshotHistory();
+  Studio.bookmarks.push({ id: uid(), label: `Q${Studio.bookmarks.length + 1} Review`, pageIdx: Studio.currentPage });
+  renderSidebar();
+  markChanged();
+}
+function removeBookmark(id) {
+  snapshotHistory();
+  Studio.bookmarks = Studio.bookmarks.filter(b => b.id !== id);
+  renderSidebar();
+  markChanged();
+}
+
+function addBlankPage(type) {
+  snapshotHistory();
+  shiftBookmarks(Studio.currentPage + 1, 1);
+  Studio.pagesMeta.splice(Studio.currentPage + 1, 0, {
+    pageId: 'pg_b_' + uid(), sourceIndex: null, blankType: type, rotation: 0, wPt: 595.28, hPt: 841.89
+  });
+  renderAllPages();
+  renderSidebar();
+  markChanged();
+  toast(`Added ${type} continuation page.`);
+}
+function rotateCurrentPage(deg) {
+  const m = Studio.pagesMeta[Studio.currentPage];
+  if (!m) return;
+  snapshotHistory();
+  m.rotation = (m.rotation + deg) % 360;
+  renderAllPages();
+  markChanged();
+}
+function duplicateCurrentPage() {
+  const m = Studio.pagesMeta[Studio.currentPage];
+  if (!m) return;
+  snapshotHistory();
+  const pageId = 'pg_d_' + uid();
+  shiftBookmarks(Studio.currentPage + 1, 1);
+  Studio.pagesMeta.splice(Studio.currentPage + 1, 0, { ...m, pageId });
+  Studio.annotations[pageId] = (Studio.annotations[m.pageId] || []).map(a => ({ ...a, id: uid() }));
+  renderAllPages();
+  renderSidebar();
+  markChanged();
+}
+function deleteCurrentPage() {
+  if (Studio.pagesMeta.length <= 1) { toast('Cannot delete the last page.', 'error'); return; }
+  snapshotHistory();
+  const [removed] = Studio.pagesMeta.splice(Studio.currentPage, 1);
+  delete Studio.annotations[removed.pageId];
+  Studio.bookmarks = Studio.bookmarks.filter(b => b.pageIdx !== Studio.currentPage);
+  shiftBookmarks(Studio.currentPage + 1, -1);
+  Studio.currentPage = Math.max(0, Studio.currentPage - 1);
+  renderAllPages();
+  renderSidebar();
+  markChanged();
+}
+
+function goToPage(idx) {
+  setCurrentPage(idx);
+  positionPage(Studio.currentPage, matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
+}
+
+function setZoom(z) {
+  Studio.zoom = Math.max(0.15, Math.min(3.0, z));
+  renderAllPages();
+}
+function fitWidth() {
+  const vp = document.getElementById('pdfViewport');
+  const m = Studio.pagesMeta[Studio.currentPage];
+  if (!m) return;
+  const width = m.rotation % 180 ? m.hPt : m.wPt;
+  const available = (vp.clientWidth - 30) / (Studio.viewMode === 'spread' ? 2 : 1);
+  Studio.zoom = Math.max(0.15, Math.min(2.2, available / width));
+  renderAllPages();
+}
+function setViewMode(mode) { Studio.viewMode = mode; renderAllPages(); }
+function setPaperHelper(val) {
+  Studio.paperHelper = val;
+  document.querySelectorAll('.helper-overlay').forEach(el => { el.className = 'helper-overlay ' + getHelperClass(); });
+}
+function toggleNightFilter() {
+  Studio.nightFilter = !Studio.nightFilter;
+  document.getElementById('nightFilterBtn').setAttribute('aria-pressed', String(Studio.nightFilter));
+  document.getElementById('nightFilterBtn').classList.toggle('active', Studio.nightFilter);
+  document.querySelectorAll('.pdf-page-shell').forEach(el => el.classList.toggle('night-filter', Studio.nightFilter));
+}
+function toggleDarkChrome() {
+  Studio.darkChrome = !Studio.darkChrome;
+  document.getElementById('darkChromeBtn').setAttribute('aria-pressed', String(Studio.darkChrome));
+  document.getElementById('darkChromeBtn').classList.toggle('active', Studio.darkChrome);
+  document.getElementById('view-studio').classList.toggle('dark-chrome', Studio.darkChrome);
+}
+function toggleSidebar() {
+  const collapsed = document.getElementById('studioSidebar').classList.toggle('collapsed');
+  document.getElementById('sidebarToggleBtn').setAttribute('aria-expanded', String(!collapsed));
+}
+function toggleFullscreenStudio() {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => toast('Fullscreen is unavailable here.'));
+  else document.exitFullscreen?.();
+}
+function onDocTitleChange(v) { Studio.title = v.trim() || 'Untitled Paper'; markChanged(); }
+function onDocStatusChange(v) { Studio.status = v; markChanged(); }
+
+/* Timer */
+function toggleTimer() {
+  if (!Studio.timerRunning && !Studio.timerSeconds) return;
+  Studio.timerRunning = !Studio.timerRunning;
+  document.getElementById('timerToggleBtn').innerHTML = Studio.timerRunning ? '&#10074;&#10074;' : '&#9654;';
+  document.getElementById('timerToggleBtn').setAttribute('aria-pressed', String(Studio.timerRunning));
+  markChanged();
+  if (Studio.timerRunning) {
+    const end = Date.now() + Studio.timerSeconds * 1000;
+    Studio.timerInterval = setInterval(() => {
+      Studio.timerSeconds = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      document.getElementById('timerDisplay').textContent = formatTime(Studio.timerSeconds);
+      document.getElementById('timerWidget').classList.toggle('warning', Studio.timerSeconds <= 600);
+      if (Studio.timerSeconds === 0) { toggleTimer(); toast('Time is up! Review your answers.', 'error'); }
+    }, 1000);
+  } else {
+    clearInterval(Studio.timerInterval);
+  }
+}
+function resetTimer() {
+  if (Studio.timerRunning) toggleTimer();
+  Studio.timerSeconds = Studio.timerInitial;
+  document.getElementById('timerDisplay').textContent = formatTime(Studio.timerSeconds);
+  document.getElementById('timerWidget').classList.remove('warning');
+  markChanged();
+}
+function setTimerMinutes(m) {
+  Studio.timerInitial = parseInt(m, 10) * 60;
+  resetTimer();
+}
+
+/* Split View Markscheme */
+function toggleSplitView() {
+  MsState.active = !MsState.active;
+  document.getElementById('splitToggleBtn').setAttribute('aria-pressed', String(MsState.active));
+  document.querySelector('.studio-stage-wrap').classList.toggle('split-active', MsState.active);
+  document.getElementById('splitToggleBtn').classList.toggle('active', MsState.active);
+  document.getElementById('markschemePane').classList.toggle('active', MsState.active);
+  document.getElementById('splitDivider').classList.toggle('active', MsState.active);
+}
+async function loadMarkschemePdf(uint8Bytes) {
+  const pdf = await getPdf(uint8Bytes);
+  const old = MsState.pdfjsDoc;
+  MsState.pdfjsDoc = pdf;
+  if (old) void old.destroy().catch(() => {});
+  await renderMarkschemePages();
+}
+function setMsZoom(z) { MsState.zoom = Math.max(0.4, Math.min(2.4, z)); renderMarkschemePages().catch(reportError); }
+async function renderMarkschemePages() {
+  if (!MsState.pdfjsDoc) return;
+  const vp = document.getElementById('msViewport');
+  vp.innerHTML = '';
+  refObserver?.disconnect();
+  const pdf = MsState.pdfjsDoc, zoom = MsState.zoom;
+  refObserver = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      const canvas = entry.target;
+      refObserver.unobserve(canvas);
+      pdf.getPage(Number(canvas.dataset.page)).then(page => {
+        if (!canvas.isConnected) return;
+        const v = page.getViewport({ scale: zoom });
+        canvas.width = v.width; canvas.height = v.height;
+        return page.render({ canvasContext: canvas.getContext('2d'), viewport: v }).promise;
+      }).catch(error => { if (canvas.isConnected) reportError(error); });
+    }
+  }, { root: vp, rootMargin: '150px' });
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const canvas = document.createElement('canvas');
+    canvas.dataset.page = i;
+    canvas.width = Math.round(595 * zoom); canvas.height = Math.round(842 * zoom);
+    canvas.className = 'reference-page';
+    canvas.setAttribute('aria-label', `Reference page ${i}`);
+    vp.appendChild(canvas);
+    refObserver.observe(canvas);
+  }
+}
+
+/* In-PDF Search */
+function toggleSearchBar(open) {
+  document.getElementById('searchBar').classList.toggle('open', open);
+  document.querySelector('[aria-controls=searchBar]').setAttribute('aria-expanded', String(open));
+  if (!open) document.querySelector('[aria-controls=searchBar]').focus();
+  if (open) document.getElementById('searchInput').focus();
+}
+function stepSearchHit(dir) {
+  if (!Studio.searchHits.length) return;
+  Studio.searchIndex = (Studio.searchIndex + dir + Studio.searchHits.length) % Studio.searchHits.length;
+  goToPage(Studio.searchHits[Studio.searchIndex]);
+  document.getElementById('searchCount').textContent = `${Studio.searchIndex + 1} / ${Studio.searchHits.length}`;
+}
+
+const $ = id => document.getElementById(id);
+const studioView = $('view-studio');
+const viewport = $('pdfViewport');
+const sourceAttachment = 'allure-source.pdf';
+const annotationsAttachment = 'allure-annotations.json';
+const stateVersion = 'allure-studio-v2';
+const pdfJsRoot = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
+const encoder = new TextEncoder();
+let pdfEngine, busy = false, dirty = false, refObserver, scrollFrame, skipScrollUntil = 0;
+let searchRun = 0;
+
+function reportError(error) {
+  console.error(error);
+  toast(error?.message || 'Something went wrong with the PDF.', 'error');
+}
+
+function showPageError(shell, error) {
+  if (!shell.isConnected) return;
+  console.error(error);
+  const label = document.createElement('div');
+  label.className = 'page-render-error';
+  label.textContent = 'This page could not be rendered.';
+  shell.append(label);
+}
+
+async function getPdf(bytes) {
+  pdfEngine ??= import(`${pdfJsRoot}build/pdf.min.mjs`).then(engine => {
+    engine.GlobalWorkerOptions.workerSrc = `${pdfJsRoot}build/pdf.worker.min.mjs`;
+    return (window.pdfjsLib = engine);
+  }).catch(() => {
+    pdfEngine = null;
+    throw new Error('The PDF engine could not load. Check your internet connection and try again.');
+  });
+  const engine = await pdfEngine;
+  const task = engine.getDocument({
+    data: bytes.slice(), isEvalSupported: false,
+    cMapUrl: `${pdfJsRoot}cmaps/`, cMapPacked: true,
+    standardFontDataUrl: `${pdfJsRoot}standard_fonts/`
+  });
+  try {
+    return await task.promise;
+  } catch (error) {
+    await task.destroy().catch(() => {});
+    throw error;
+  }
+}
+
+function markChanged() {
+  dirty = true;
+  $('savePill').textContent = 'Unsaved changes';
+  $('savePill').classList.add('dirty');
+}
+
+function markLocal(label = 'Local session') {
+  dirty = false;
+  $('savePill').textContent = label;
+  $('savePill').classList.remove('dirty');
+}
+
+function setCurrentPage(index) {
+  const next = Math.max(0, Math.min(Studio.pagesMeta.length - 1, Number.isFinite(index) ? index : Studio.currentPage));
+  const changed = next !== Studio.currentPage;
+  if (changed && Studio.selectedId) {
+    Studio.selectedId = null;
+    redrawAnnoCanvas(Studio.currentPage);
+    renderPropBar();
+  }
+  Studio.currentPage = next;
+  $('pageJumpInput').value = next + 1;
+  if (changed) {
+    $('sidebarContent').querySelector('.thumb-item.active')?.classList.remove('active');
+    $('sidebarContent').querySelectorAll('.thumb-item')[next]?.classList.add('active');
+    const bookmark = $('sidebarContent').querySelector('[data-add-bookmark]');
+    if (bookmark) bookmark.textContent = `+ Bookmark Page ${next + 1}`;
+  }
+}
+
+function positionPage(index, behavior) {
+  const shell = $('pagesContainer').children[index];
+  if (!shell) return;
+  skipScrollUntil = performance.now() + (behavior === 'smooth' ? 600 : 80);
+  viewport.scrollTo({ top: shell.offsetTop - 16, behavior });
+}
+
+viewport.addEventListener('scroll', () => {
+  if (scrollFrame || performance.now() < skipScrollUntil) return;
+  scrollFrame = requestAnimationFrame(() => {
+    scrollFrame = 0;
+    const top = viewport.scrollTop + 20;
+    const pages = $('pagesContainer').children;
+    let left = 0, right = pages.length - 1;
+    while (left < right) {
+      const mid = Math.floor((left + right) / 2);
+      if (pages[mid].offsetTop + pages[mid].offsetHeight > top) right = mid;
+      else left = mid + 1;
+    }
+    setCurrentPage(left);
+  });
+}, { passive: true });
+
+function shiftBookmarks(start, by) {
+  for (const bookmark of Studio.bookmarks) if (bookmark.pageIdx >= start) bookmark.pageIdx += by;
+}
+
+function turn(from, to) { return (to - (from ?? 0) + 360) % 360; }
+
+function drawRotatedAnnotation(ctx, annotation, pageRotation, width, height, scale, selected = false) {
+  const rotation = turn(annotation.rotation, pageRotation);
+  ctx.save();
+  if (rotation === 90) { ctx.translate(width, 0); ctx.rotate(Math.PI / 2); }
+  if (rotation === 180) { ctx.translate(width, height); ctx.rotate(Math.PI); }
+  if (rotation === 270) { ctx.translate(0, height); ctx.rotate(-Math.PI / 2); }
+  const swapped = rotation % 180 !== 0;
+  drawAnnotationOnCtx(ctx, annotation, swapped ? height : width, swapped ? width : height, scale, selected);
+  ctx.restore();
+}
+
+function hitAnnotation(annotation, pageRotation, point) {
+  let { x, y } = point;
+  switch (turn(annotation.rotation, pageRotation)) {
+    case 90: [x, y] = [y, 1 - x]; break;
+    case 180: [x, y] = [1 - x, 1 - y]; break;
+    case 270: [x, y] = [1 - y, x]; break;
+  }
+  const bounds = getAnnoBounds(annotation);
+  return x >= bounds.x - 0.015 && x <= bounds.x + bounds.w + 0.015
+    && y >= bounds.y - 0.015 && y <= bounds.y + bounds.h + 0.015;
+}
+
+async function runPdfSearch(value) {
+  const generation = ++searchRun;
+  const pdf = Studio.pdfjsDoc;
+  const query = String(value).trim().toLowerCase();
+  Studio.searchHits = [];
+  Studio.searchIndex = -1;
+  $('searchCount').textContent = query ? 'Searching…' : '0 / 0';
+  if (!query || !pdf) return;
+  const hits = [];
+  try {
+    for (const [i, page] of Studio.pagesMeta.entries()) {
+      if (generation !== searchRun || pdf !== Studio.pdfjsDoc) return;
+      if (page.sourceIndex === null) continue;
+      const index = page.sourceIndex;
+      Studio.textCache[index] ??= pdf.getPage(index + 1).then(p => p.getTextContent());
+      const content = await Studio.textCache[index];
+      if (content.items.map(item => item.str || '').join(' ').toLowerCase().includes(query)) hits.push(i);
+    }
+    if (generation !== searchRun || pdf !== Studio.pdfjsDoc) return;
+    Studio.searchHits = hits;
+    if (hits.length) stepSearchHit(1);
+    else $('searchCount').textContent = 'No matching pages';
+  } catch (error) {
+    if (generation === searchRun) {
+      $('searchCount').textContent = 'Search unavailable';
+      reportError(error);
+    }
+  }
+}
+
+function getProgress() {
+  const { title, status, pagesMeta, annotations, bookmarks, timerSeconds, timerInitial } = Studio;
+  return { version: stateVersion, title, status, pagesMeta, annotations, bookmarks, timerSeconds, timerInitial };
+}
+
+const quarterTurns = [0, 90, 180, 270];
+const isId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(value) && !(value in Object.prototype);
+const between = (value, min, max) => Number.isFinite(value) && value >= min && value <= max;
+const isImageData = value => typeof value === 'string' && /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value);
+
+function validateProgress(data, sourcePages) {
+  const ids = new Set();
+  const { pagesMeta, annotations, bookmarks = [] } = data || {};
+  const invalid = () => new Error('This Studio backup is invalid or does not match the active PDF.');
+  if (!Array.isArray(pagesMeta) || !pagesMeta.length || !annotations || Array.isArray(annotations) || !Array.isArray(bookmarks)) throw invalid();
+  for (const page of pagesMeta) {
+    if (!page || !isId(page.pageId) || ids.has(page.pageId)
+      || !(page.sourceIndex === null || (Number.isInteger(page.sourceIndex) && between(page.sourceIndex, 0, sourcePages - 1)))
+      || !quarterTurns.includes(page.rotation) || !between(page.wPt, 1, 30000) || !between(page.hPt, 1, 30000)
+      || ![null, 'plain', 'ruled', 'grid'].includes(page.blankType ?? null)) throw invalid();
+    ids.add(page.pageId);
+  }
+  const safeAnnotations = Object.create(null);
+  for (const [key, items] of Object.entries(annotations)) {
+    if (!ids.has(key) || !Array.isArray(items)) throw invalid();
+    for (const a of items) {
+      const validPoint = p => p && between(p.x, 0, 1.01) && between(p.y, 0, 1.01);
+      if (!a || !isId(a.id) || !quarterTurns.includes(a.rotation ?? 0)) throw invalid();
+      if (['pen', 'highlighter'].includes(a.type)) {
+        if (!Array.isArray(a.points) || !a.points.length || !a.points.every(validPoint)) throw invalid();
+      } else if (['shape', 'whiteout'].includes(a.type)) {
+        if (![a.x1, a.x2, a.y1, a.y2].every(value => between(value, 0, 1))) throw invalid();
+      } else if (!validPoint(a)) throw invalid();
+      else if (a.type === 'image') {
+        if (!isImageData(a.dataUrl) || !between(a.w, 0, 1) || !between(a.h, 0, 1)) throw invalid();
+      } else if (!['text', 'note', 'stamp'].includes(a.type) || typeof a.text !== 'string') throw invalid();
+    }
+    safeAnnotations[key] = items.map(a => ({ ...a }));
+  }
+  if (!bookmarks.every(b => b && isId(b.id) && typeof b.label === 'string' && Number.isInteger(b.pageIdx) && between(b.pageIdx, 0, pagesMeta.length - 1))) throw invalid();
+  return {
+    pagesMeta, annotations: safeAnnotations, bookmarks,
+    title: typeof data.title === 'string' ? data.title.slice(0, 200) : Studio.title,
+    status: ['NOT STARTED', 'IN PROGRESS', 'COMPLETED'].includes(data.status) ? data.status : 'IN PROGRESS',
+    timerSeconds: between(data.timerSeconds, 0, 24 * 3600) ? data.timerSeconds : 5400,
+    timerInitial: between(data.timerInitial, 1, 24 * 3600) ? data.timerInitial : 5400
+  };
+}
+
+function refreshDocument() {
+  ++searchRun;
+  Studio.textCache = {};
+  Studio.searchHits = [];
+  Studio.searchIndex = -1;
+  Studio.selectedId = null;
+  $('searchInput').value = '';
+  $('searchCount').textContent = '0 / 0';
+  $('studioDocTitle').value = Studio.title;
+  $('studioStatusSelect').value = Studio.status;
+  $('timerDisplay').textContent = formatTime(Studio.timerSeconds);
+  $('timerWidget').classList.toggle('warning', Studio.timerSeconds <= 600);
+  const durations = $('timerWidget').querySelector('select');
+  durations.value = String(Studio.timerInitial / 60);
+  if (!durations.value) durations.selectedIndex = 0;
+  updateUndoRedoUI();
+  renderPropBar();
+  renderAllPages();
+  renderSidebar();
+  for (const list of Object.values(Studio.annotations)) {
+    for (const a of list) if (a.type === 'image') refreshImageAnnotation(a);
+  }
+}
+
+async function readPaperBytes(file, filename) {
+  if (!file.type.startsWith('image/') && !/\.(png|jpe?g|webp)$/i.test(filename)) {
+    return new Uint8Array(await file.arrayBuffer());
+  }
+  if (!window.PDFLib) throw new Error('The image converter could not load. Refresh while connected and try again.');
+  const bitmap = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    canvas.getContext('2d').drawImage(bitmap, 0, 0);
+    const pdf = await window.PDFLib.PDFDocument.create();
+    const image = await pdf.embedPng(canvas.toDataURL('image/png'));
+    const page = pdf.addPage([image.width, image.height]);
+    page.drawImage(image, { x: 0, y: 0, width: image.width, height: image.height });
+    return await pdf.save();
+  } finally {
+    bitmap.close();
+  }
+}
+
+async function openFile(file, filename = file.name, reference) {
+  if (busy) return;
+  if (dirty && !confirm('Replace the current PDF and discard unsaved changes?')) return;
+  busy = true;
+  studioView.setAttribute('aria-busy', 'true');
+  $('studioLoadStatus').textContent = 'Opening PDF…';
+  let pdf;
+  try {
+    const bytes = await readPaperBytes(file, filename);
+    pdf = await getPdf(bytes);
+    const pages = [];
+    for (let i = 0; i < pdf.numPages; i++) {
+      const page = await pdf.getPage(i + 1);
+      const { width, height } = page.getViewport({ scale: 1, rotation: 0 });
+      pages.push({ pageId: uid(), sourceIndex: i, blankType: null, rotation: page.rotate, wPt: width, hPt: height });
+    }
+    if (!pages.length) throw new Error('The PDF contains no pages.');
+
+    const old = Studio.pdfjsDoc;
+    if (Studio.timerRunning) toggleTimer();
+    Object.assign(Studio, {
+      originalBytes: bytes, pdfjsDoc: pdf, pagesMeta: pages,
+      title: String(filename || 'Untitled Paper').replace(/\.pdf$/i, ''), status: 'IN PROGRESS',
+      annotations: Object.create(null), bookmarks: [], history: [], future: [],
+      currentPage: 0, timerInitial: 5400, timerSeconds: 5400
+    });
+    dismissRestoreBanner();
+    if (old) void old.destroy().catch(() => {});
+    imgCache.clear();
+    if (MsState.active) toggleSplitView();
+    if (MsState.pdfjsDoc) void MsState.pdfjsDoc.destroy().catch(() => {});
+    MsState.pdfjsDoc = null;
+    refObserver?.disconnect();
+    $('msViewport').textContent = 'Load a markscheme or reference PDF.';
+
+    studioView.classList.add('has-document');
+    $('studioEmpty').hidden = true;
+    if (matchMedia('(max-width: 900px)').matches) $('studioSidebar').classList.add('collapsed');
+    $('sidebarToggleBtn').setAttribute('aria-expanded', String(!$('studioSidebar').classList.contains('collapsed')));
+    refreshDocument();
+    fitWidth();
+    markLocal();
+    $('studioDocTitle').focus();
+
+    const attachments = await pdf.getAttachments().catch(() => null);
+    const content = name => Object.values(attachments || {}).find(item => item.filename === name)?.content || attachments?.[name]?.content;
+    if (content(sourceAttachment) && content(annotationsAttachment)) {
+      Studio.pendingAttachment = { bytes: content(sourceAttachment), json: content(annotationsAttachment) };
+      $('restoreBanner').classList.add('active');
+    }
+    if (reference instanceof Blob) {
+      try {
+        toggleSplitView();
+        await loadMarkschemePdf(new Uint8Array(await reference.arrayBuffer()));
+        fitWidth();
+      } catch (error) { reportError(error); }
+    }
+  } catch (error) {
+    if (pdf && pdf !== Studio.pdfjsDoc) void pdf.destroy().catch(() => {});
+    $('studioLoadStatus').textContent = 'Could not open this PDF. Try a different file.';
+    reportError(error);
+  } finally {
+    busy = false;
+    studioView.setAttribute('aria-busy', 'false');
+  }
+}
+
+async function applyPendingAttachmentRestore() {
+  if (!Studio.pendingAttachment || busy) return;
+  if (dirty && !confirm('Replace the current changes with the saved editable layers?')) return;
+  busy = true;
+  let source;
+  try {
+    const { bytes, json } = Studio.pendingAttachment;
+    const data = JSON.parse(new TextDecoder().decode(json));
+    if (data.version !== stateVersion) throw new Error('This editable PDF uses an unsupported Studio version.');
+    source = await getPdf(bytes);
+    const restored = validateProgress(data, source.numPages);
+    const old = Studio.pdfjsDoc;
+    if (Studio.timerRunning) toggleTimer();
+    Object.assign(Studio, restored, { pdfjsDoc: source, originalBytes: bytes, currentPage: 0, history: [], future: [] });
+    void old.destroy().catch(() => {});
+    dismissRestoreBanner();
+    refreshDocument();
+    markLocal('Editable layers restored');
+    $('studioDocTitle').focus();
+  } catch (error) {
+    if (source && source !== Studio.pdfjsDoc) void source.destroy().catch(() => {});
+    reportError(error);
+  } finally {
+    busy = false;
+  }
+}
+
+function dismissRestoreBanner() {
+  Studio.pendingAttachment = null;
+  $('restoreBanner').classList.remove('active');
+}
+
+function refreshImageAnnotation(a) {
+  getImageCached(a.dataUrl).decode().then(() => {
+    const index = Studio.pagesMeta.findIndex(p => Studio.annotations[p.pageId]?.some(item => item.id === a.id));
+    if (index !== -1) redrawAnnoCanvas(index);
+  }).catch(() => toast('An annotation image could not be loaded.', 'error'));
+}
+
+function canvasPng(canvas) {
+  return new Promise((resolve, reject) => canvas.toBlob(blob => {
+    if (blob) resolve(blob.arrayBuffer());
+    else reject(new Error('An annotation layer could not be exported.'));
+  }, 'image/png'));
+}
+
+async function buildAnnotatedPdf(editable) {
+  if (!window.PDFLib) throw new Error('The export library could not load. Refresh while connected and try again.');
+  const { PDFDocument, degrees, rgb } = window.PDFLib;
+  const original = Studio.originalBytes;
+  const state = structuredClone(getProgress());
+  const source = await PDFDocument.load(original);
+  const out = await PDFDocument.create();
+  out.setTitle(state.title);
+  out.setProducer('Allure PDF Studio');
+  for (const meta of state.pagesMeta) {
+    const page = meta.sourceIndex === null
+      ? out.addPage([meta.wPt, meta.hPt])
+      : out.addPage((await out.copyPages(source, [meta.sourceIndex]))[0]);
+    page.setRotation(degrees(meta.rotation));
+    const { x, y, width, height } = page.getCropBox();
+    if (meta.sourceIndex === null && meta.blankType === 'grid') {
+      const color = rgb(0.85, 0.88, 0.93);
+      for (let i = 0; i < width; i += 24) page.drawLine({ start: { x: i, y: 0 }, end: { x: i, y: height }, thickness: 0.5, color });
+      for (let i = 0; i < height; i += 24) page.drawLine({ start: { x: 0, y: height - i }, end: { x: width, y: height - i }, thickness: 0.5, color });
+    }
+    const marks = state.annotations[meta.pageId] || [];
+    if (!marks.length) continue;
+    const swapped = meta.rotation % 180 !== 0;
+    const w = swapped ? height : width, h = swapped ? width : height;
+    const scale = Math.min(2, 4096 / Math.max(w, h));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(w * scale));
+    canvas.height = Math.max(1, Math.round(h * scale));
+    const ctx = canvas.getContext('2d');
+    for (const mark of marks) {
+      if (mark.type === 'image') await getImageCached(mark.dataUrl).decode();
+      drawRotatedAnnotation(ctx, mark, meta.rotation, canvas.width, canvas.height, scale);
+    }
+    const png = await out.embedPng(new Uint8Array(await canvasPng(canvas)));
+    const origins = { 0: [x, y], 90: [x + width, y], 180: [x + width, y + height], 270: [x, y + height] };
+    const [atX, atY] = origins[meta.rotation];
+    page.drawImage(png, { x: atX, y: atY, width: w, height: h, rotate: degrees(meta.rotation) });
+  }
+  if (editable) {
+    await out.attach(original, sourceAttachment, { mimeType: 'application/pdf', description: 'Original PDF for restoring editable layers' });
+    await out.attach(encoder.encode(JSON.stringify(state)), annotationsAttachment, { mimeType: 'application/json' });
+  }
+  return new Blob([await out.save()], { type: 'application/pdf' });
+}
+
+function download(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+function safeFilename() {
+  return Studio.title.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').slice(0, 120) || 'Allure PDF';
+}
+
+function closeSaveMenu() { $('saveMenu').hidePopover(); }
+
+async function saveAnnotatedPdf(editable) {
+  if (!Studio.originalBytes || busy) return;
+  busy = true;
+  toast('Preparing PDF export…');
+  try {
+    const blob = await buildAnnotatedPdf(editable);
+    download(blob, `${safeFilename()}${editable ? ' - Editable' : ' - Annotated'}.pdf`);
+    if (editable) markLocal('Editable PDF exported');
+    toast('PDF downloaded.', 'success');
+  } catch (error) { reportError(error); }
+  finally { busy = false; }
+}
+
+async function printAnnotatedPdf() {
+  if (!Studio.originalBytes || busy) return;
+  const preview = window.open('', '_blank');
+  if (!preview) { toast('Allow pop-ups or download a flattened PDF to print.'); return; }
+  preview.document.body.textContent = 'Preparing the printable PDF…';
+  preview.opener = null;
+  busy = true;
+  try {
+    const url = URL.createObjectURL(await buildAnnotatedPdf(false));
+    preview.location.replace(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch (error) { preview.close(); reportError(error); }
+  finally { busy = false; }
+}
+
+function exportProgressJson() {
+  if (!Studio.originalBytes || busy) return;
+  download(new Blob([JSON.stringify(getProgress(), null, 2)], { type: 'application/json' }), `${safeFilename()}.allure.json`);
+  markLocal('Progress exported');
+}
+
+function onFile(id, handler) {
+  $(id).addEventListener('change', event => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (file) Promise.resolve(handler(file)).catch(reportError);
+  });
+}
+
+onFile('globalPdfInput', file => openFile(file));
+onFile('msPdfInput', async file => loadMarkschemePdf(new Uint8Array(await file.arrayBuffer())));
+onFile('importJsonInput', async file => {
+  if (!Studio.pdfjsDoc || busy) return;
+  const data = validateProgress(JSON.parse(await file.text()), Studio.pdfjsDoc.numPages);
+  snapshotHistory();
+  if (Studio.timerRunning) toggleTimer();
+  Object.assign(Studio, data);
+  refreshDocument();
+  markChanged();
+  toast('Progress imported.', 'success');
+});
+
+function insertImage(file) {
+  const meta = Studio.pagesMeta[Studio.currentPage];
+  if (!meta || busy) return;
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { toast('Choose a PNG, JPEG, or WebP image.', 'error'); return; }
+  const project = Studio.pdfjsDoc;
+  const reader = new FileReader();
+  reader.onerror = () => toast('The image could not be read.', 'error');
+  reader.onload = async () => {
+    const url = reader.result;
+    const image = getImageCached(url);
+    try { await image.decode(); } catch { toast('The image could not be opened.', 'error'); return; }
+    if (project !== Studio.pdfjsDoc || !Studio.pagesMeta.includes(meta)) return;
+    const [w, h] = meta.rotation % 180 ? [meta.hPt, meta.wPt] : [meta.wPt, meta.hPt];
+    const scale = Math.min(0.3 * w / image.naturalWidth, 0.3 * h / image.naturalHeight);
+    const annotation = { id: uid(), type: 'image', rotation: meta.rotation, x: 0.15, y: 0.15, w: scale * image.naturalWidth / w, h: scale * image.naturalHeight / h, dataUrl: url, opacity: 1 };
+    snapshotHistory();
+    (Studio.annotations[meta.pageId] ??= []).push(annotation);
+    redrawAnnoCanvas(Studio.pagesMeta.indexOf(meta));
+    renderSidebar();
+    markChanged();
+  };
+  reader.readAsDataURL(file);
+}
+
+onFile('insertImgInput', insertImage);
+document.addEventListener('paste', event => {
+  if (event.target.closest?.('input,textarea,select')) return;
+  const image = [...event.clipboardData.files].find(file => file.type.startsWith('image/'));
+  if (image && Studio.pdfjsDoc) { event.preventDefault(); insertImage(image); }
+});
+
+const empty = $('studioEmpty');
+empty.addEventListener('dragover', event => { event.preventDefault(); empty.classList.add('drag-over'); });
+empty.addEventListener('dragleave', event => { if (!empty.contains(event.relatedTarget)) empty.classList.remove('drag-over'); });
+studioView.addEventListener('dragover', event => { if (event.dataTransfer.types.includes('Files')) event.preventDefault(); });
+studioView.addEventListener('drop', event => {
+  event.preventDefault();
+  empty.classList.remove('drag-over');
+  const file = [...event.dataTransfer.files].find(item => item.type === 'application/pdf' || /\.pdf$/i.test(item.name));
+  if (file) openFile(file);
+  else toast('Choose a PDF file.', 'error');
+});
+
+const divider = $('splitDivider');
+divider.addEventListener('pointerdown', event => { divider.setPointerCapture(event.pointerId); });
+divider.addEventListener('pointermove', event => {
+  if (!divider.hasPointerCapture(event.pointerId)) return;
+  const stage = divider.parentElement.getBoundingClientRect();
+  $('markschemePane').style.width = `${Math.max(25, Math.min(65, 100 * (stage.right - event.clientX) / stage.width))}%`;
+});
+
+function openShortcutsModal() { if (!$('shortcutsModal').open) $('shortcutsModal').showModal(); }
+
+document.addEventListener('keydown', event => {
+  if (event.defaultPrevented || $('shortcutsModal').open || $('saveMenu').matches(':popover-open')) return;
+  if (event.key === 'Escape') {
+    if ($('searchBar').classList.contains('open')) toggleSearchBar(false);
+    else if (parent !== window) parent.postMessage({ type: 'allure-studio-close' }, origin === 'null' ? '*' : origin);
+    return;
+  }
+  if (!Studio.pdfjsDoc || busy || event.target.closest?.('input,textarea,select')) return;
+  const key = event.key.toLowerCase();
+  if (event.ctrlKey || event.metaKey) {
+    const commands = { s: () => saveAnnotatedPdf(true), f: () => toggleSearchBar(true), z: event.shiftKey ? redo : undo, y: redo };
+    if (commands[key]) { event.preventDefault(); commands[key](); }
+    return;
+  }
+  if (event.altKey) return;
+  if (key === 'delete' || key === 'backspace') { deleteSelectedAnnotation(); return; }
+  if (key === '?') { openShortcutsModal(); return; }
+  if (key === 'i') { $('insertImgInput').click(); return; }
+  const tools = { v: 'select', h: 'pan', x: 'textselect', p: 'pen', m: 'highlighter', t: 'text', c: 'note', s: 'shape', k: 'stamp', w: 'whiteout', e: 'eraser' };
+  if (tools[key]) setTool(tools[key]);
+});
+
+window.addEventListener('message', event => {
+  if (event.origin !== origin || event.source !== parent || parent === window) return;
+  const message = event.data;
+  if (message?.type === 'allure-studio-open' && message.file instanceof Blob) {
+    openFile(message.file, message.title, message.reference);
+  }
+});
+window.addEventListener('beforeunload', event => { if (dirty) event.preventDefault(); });
+
+setTool(Studio.tool);
+setSidebarTab(Studio.sidebarTab);
+
+</script>
+</body>
 </html>
